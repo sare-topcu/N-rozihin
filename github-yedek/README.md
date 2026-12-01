@@ -6,7 +6,7 @@ Neuroscience News'teki haberleri Türkçeye çevirip özetleyen, her habere gör
 
 | Klasör | İçerik |
 |---|---|
-| `web/` | Web sürümü. `index.html` yeni tasarım ("Sinaptik Gözlemevi": tam ekran canlı zihin haritası, ⌘K komut paleti, SVG ikonlar), `klasik.html` önceki v3.2 tasarımı, `ilk-surum.html` ilk hali. Tarayıcıda çift tıklayarak açılır. |
+| `web/` | Web sürümü. `index.html` yeni tasarım (gazete/dergi düzeni: serif künye, numaralı haber dizini, milimetrik kâğıt üzerinde zihin haritası, fiş kartı görünümlü bilgi kartları, ⌘K komut paleti), `klasik.html` önceki v3.2 tasarımı, `ilk-surum.html` ilk hali. Tarayıcıda çift tıklayarak açılır. |
 | `scripts/` | `norozihin_arsiv.py`: son 15 yılın haberlerini indirip `haberler.js` arşivi üreten Python betiği. |
 
 ## Temel yapı
