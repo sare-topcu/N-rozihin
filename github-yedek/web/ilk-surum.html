@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NöroZihin v2.1 | Sınırsız Sinirbilim Kaynakları & Zihin Haritası</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- D3.js for Interactive Mind Map -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f19;
+      color: #e2e8f0;
+    }
+    h1, h2, h3, .brand-font {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    .node-circle {
+      transition: r 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), stroke-width 0.3s ease;
+      cursor: pointer;
+    }
+    .perspective-1000 { perspective: 1000px; }
+    .transform-style-3d { transform-style: preserve-3d; transition: transform 0.6s; }
+    .backface-hidden { backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="h-16 border-b border-slate-800 bg-slate-900/90 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between shrink-0 z-20 gap-2 overflow-x-auto">
+    <div class="flex items-center gap-3 shrink-0">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+        <span class="text-lg">🧠</span>
+      </div>
+      <div>
+        <span class="text-lg font-bold tracking-tight text-white brand-font">NöroZihin</span>
+        <span class="text-[10px] ml-1.5 px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-semibold">
+          v2.1 Sınırsız Kaynak
+        </span>
+      </div>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="hidden xl:flex items-center gap-3 text-xs bg-slate-800/70 px-3.5 py-1.5 rounded-lg border border-slate-700/60 shrink-0">
+      <div>Okunan: <strong id="stat-articles" class="text-indigo-400">0</strong></div>
+      <div class="h-3 w-px bg-slate-700"></div>
+      <div>Balon: <strong id="stat-nodes" class="text-emerald-400">0</strong></div>
+      <div class="h-3 w-px bg-slate-700"></div>
+      <div>Sinaps: <strong id="stat-links" class="text-purple-400">0</strong></div>
+      <div class="h-3 w-px bg-slate-700"></div>
+      <div>Not/Kart: <strong id="stat-notes" class="text-amber-400">0</strong></div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="openAddNodeModal()" class="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-3 py-2 rounded-lg font-medium transition flex items-center gap-1">
+        <span>➕</span> <span>Kavram Ekle</span>
+      </button>
+
+      <button onclick="openVisualStudio()" class="text-xs bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5 shadow-md shadow-fuchsia-600/20">
+        <span>🎨</span> <span>Görsel Stüdyo</span>
+      </button>
+
+      <button onclick="openFlashcardsModal()" class="text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-3 py-2 rounded-lg font-medium transition flex items-center gap-1">
+        <span>🗂️</span> <span>Bilgi Kartlarım</span>
+      </button>
+
+      <button onclick="fetchLiveNews('')" id="refresh-btn" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-lg font-medium transition flex items-center gap-1">
+        <span>🔄</span> <span class="hidden sm:inline">Canlı Arşivi Genişlet</span>
+      </button>
+
+      <button onclick="resetMindMap()" class="text-xs bg-slate-800 hover:bg-red-950/60 hover:text-red-300 text-slate-400 px-2.5 py-2 rounded-lg border border-slate-700 transition" title="Haritayı Sıfırla">
+        🗑️
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+    <!-- LEFT COLUMN: NEWS FEED + SEARCH -->
+    <aside class="w-full lg:w-[450px] xl:w-[490px] border-r border-slate-800 bg-slate-900/40 flex flex-col h-1/2 lg:h-full shrink-0 z-10">
+      <div class="p-3.5 border-b border-slate-800/80 space-y-2.5">
+        <!-- Search Bar -->
+        <div class="flex gap-1.5">
+          <div class="relative flex-1">
+            <input id="search-input" type="text" oninput="renderArticles()" onkeydown="if(event.key==='Enter') searchLiveTopic()" placeholder="Örn: hippocampus, memory, sleep, plasticity..." class="w-full bg-slate-950/90 border border-slate-700/80 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+            <span class="absolute left-2.5 top-1.5 text-slate-500 text-xs">🔍</span>
+          </div>
+          <button onclick="searchLiveTopic()" class="px-3 py-1.5 bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 hover:text-white border border-indigo-500/40 rounded-lg text-xs font-medium transition shrink-0">
+            Web'de Ara
+          </button>
+        </div>
+
+        <!-- Filter Chips -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex gap-1.5 overflow-x-auto pb-1 text-xs">
+            <button onclick="filterArticles('ALL', this)" class="filter-chip px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium shrink-0">Tümü (<span id="count-all">0</span>)</button>
+            <button onclick="filterArticles('Bellek', this)" class="filter-chip px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0">🧠 Bellek</button>
+            <button onclick="filterArticles('Nöroplastisite', this)" class="filter-chip px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0">⚡ Plastisite</button>
+            <button onclick="filterArticles('Bilişsel Süreçler', this)" class="filter-chip px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0">🎯 Biliş</button>
+            <button onclick="filterArticles('Hesaplamalı Sinirbilim', this)" class="filter-chip px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0">💻 Hesaplamalı</button>
+            <button onclick="filterArticles('Uyku ve Ritim', this)" class="filter-chip px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0">🌙 Uyku</button>
+          </div>
+          <span id="feed-status" class="text-[11px] text-emerald-400 shrink-0 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Hazır
+          </span>
+        </div>
+      </div>
+
+      <!-- Article List -->
+      <div id="articles-container" class="flex-1 overflow-y-auto p-3.5 space-y-3 select-text"></div>
+    </aside>
+
+    <!-- RIGHT COLUMN: GROWING MIND MAP CANVAS -->
+    <main class="flex-1 relative bg-[#070a12] h-1/2 lg:h-full overflow-hidden flex flex-col">
+      <!-- Top Left Legend -->
+      <div class="absolute top-4 left-4 z-10 pointer-events-none max-w-xs sm:max-w-sm">
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-800 p-3 rounded-xl shadow-xl">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Nöral Zihin Haritanız</h3>
+            <span class="text-[10px] text-slate-400">Balonlara Tıklayın 👆</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Sınırsız makale akışından okudukça balonlar büyür. Balonlara tıklayarak geçmiş notlarınızı ve görsellerinizi inceleyebilirsiniz.
+          </p>
+          <div class="mt-2 flex flex-wrap gap-2.5 text-[10px] text-slate-300 pt-2 border-t border-slate-800/80">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Ana Alan</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Beyin Bölgesi</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Mekanizma</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Right Export -->
+      <div class="absolute top-4 right-4 z-10 flex gap-2">
+        <button onclick="exportMindMapAsPNG()" class="text-xs bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl shadow-lg flex items-center gap-1.5 transition">
+          <span>📸</span> <span>Haritayı PNG İndir</span>
+        </button>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-map-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+        <div class="text-center max-w-md px-6">
+          <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-2xl">🧠</div>
+          <h3 class="text-base font-semibold text-slate-300 mb-1">Zihin Haritanız Henüz Boş</h3>
+          <p class="text-xs text-slate-500">Soldaki genişletilmiş makale arşivinden okumaya başlayın veya üstten arama yapın.</p>
+        </div>
+      </div>
+
+      <!-- D3 SVG Canvas -->
+      <svg id="mindmap-svg" class="w-full h-full flex-1"></svg>
+
+      <!-- RIGHT SLIDE-OVER DRAWER: NODE INSPECTOR -->
+      <div id="node-drawer" class="hidden absolute top-0 right-0 h-full w-full sm:w-96 bg-slate-900/95 backdrop-blur-xl border-l border-slate-700/80 z-20 flex flex-col shadow-2xl select-text">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+          <div>
+            <span id="drawer-badge" class="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold uppercase">Seviye 1</span>
+            <h3 id="drawer-title" class="text-lg font-bold text-white mt-0.5">Bellek</h3>
+          </div>
+          <button onclick="closeNodeDrawer()" class="text-slate-400 hover:text-white bg-slate-800 p-1.5 rounded-lg">✕</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+          <p id="drawer-desc" class="text-slate-300 leading-relaxed bg-slate-800/50 p-3 rounded-xl border border-slate-700/50"></p>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-300 uppercase tracking-wider text-[11px]">🎨 Kavram Görseli</span>
+              <button onclick="openVisualStudioForCurrentNode()" class="text-fuchsia-400 hover:text-fuchsia-300 font-medium underline">
+                + Görsel Üret
+              </button>
+            </div>
+            <div id="drawer-image-box" class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950/60 flex items-center justify-center min-h-[120px]"></div>
+          </div>
+
+          <div class="space-y-2">
+            <span class="font-bold text-slate-300 uppercase tracking-wider text-[11px] block">📚 Bu Balonu Büyüten Makaleler</span>
+            <div id="drawer-articles-list" class="space-y-2"></div>
+          </div>
+
+          <div class="space-y-2">
+            <span class="font-bold text-slate-300 uppercase tracking-wider text-[11px] block">📝 Notlarım & Bilgi Kartlarım</span>
+            <div id="drawer-notes-list" class="space-y-2"></div>
+            <div class="pt-2 space-y-2 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+              <textarea id="drawer-note-input" rows="2" placeholder="Akademik notunuzu veya ezber kartı bilginizi yazın..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"></textarea>
+              <button onclick="saveNoteFromDrawer()" class="w-full py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg transition">
+                Notu Kaydet
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL 1: ARTICLE READER -->
+  <div id="reader-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-slate-800 flex items-start justify-between gap-4 bg-slate-900">
+        <div>
+          <div id="modal-tags" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <h2 id="modal-title" class="text-lg sm:text-xl font-bold text-white leading-snug select-text"></h2>
+        </div>
+        <button onclick="closeReaderModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 shrink-0">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 select-text text-slate-300 text-sm leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-xs text-indigo-200 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">🌱</span>
+            <div id="modal-growth-text"></div>
+          </div>
+          <button onclick="openVisualStudioFromArticle()" class="shrink-0 px-3 py-1.5 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-semibold text-xs transition">
+            🎨 Görsel Üret
+          </button>
+        </div>
+
+        <div id="modal-body" class="space-y-4"></div>
+
+        <div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400">📌 Bu Makaleden Not & Flashcard Çıkar</h4>
+          </div>
+          <textarea id="article-note-input" rows="2" placeholder="Örn: Hipokampal theta osilasyonları kodlama sırasında..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500"></textarea>
+          <div class="flex justify-end">
+            <button onclick="saveNoteFromArticle()" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-lg transition">
+              Notu Kaydet
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <span>Kaynak: <strong>NeuroscienceNews.com</strong></span>
+          <a id="modal-source-link" href="#" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 underline font-medium">
+            Orijinal Makaleye Git &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: VISUAL STUDIO -->
+  <div id="visual-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden select-text">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🎨</span>
+          <div>
+            <h2 class="text-base font-bold text-white">Nöro-Görsel Stüdyosu</h2>
+            <p class="text-[11px] text-slate-400">Yapay zeka illüstrasyonu veya nöral poster üretin</p>
+          </div>
+        </div>
+        <button onclick="closeVisualStudio()" class="text-slate-400 hover:text-white bg-slate-800 p-1.5 rounded-lg">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="space-y-4 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-300 mb-1">1. Hangi Balona Bağlansın?</label>
+            <select id="vis-node-select" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200"></select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-300 mb-1">2. Açıklama (Türkçe veya İngilizce)</label>
+            <textarea id="vis-prompt" rows="3" placeholder="Örn: Hipokampüs nöral devreleri..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-slate-200 focus:outline-none focus:border-fuchsia-500"></textarea>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-300 mb-1">3. Görsel Stili</label>
+            <select id="vis-style" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200">
+              <option value="3d bioluminescent neural network, microscopic neuroscience art, glowing synapses, dark background, 8k">🧬 3D Biyolüminesans Nöron Sanatı</option>
+              <option value="scientific medical illustration, brain anatomy cross section, neon highlights, clean textbook style">🧠 Anatomik Beyin Kesiti & Korteks</option>
+              <option value="computational neuroscience data visualization, spiking neural circuit, cyberpunk matrix glow">💻 Hesaplamalı Sinirbilim & SNN</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="generateAIVisual()" id="btn-ai-gen" class="py-2.5 px-3 bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-1">
+              <span>✨</span> <span>AI Görsel Üret</span>
+            </button>
+            <button onclick="generateCanvasPoster()" class="py-2.5 px-3 bg-slate-800 text-emerald-300 border border-emerald-500/30 font-semibold rounded-xl transition flex items-center justify-center gap-1">
+              <span>📐</span> <span>Nöral Poster Çiz</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-4">
+          <div id="vis-preview-area" class="w-full h-64 flex items-center justify-center overflow-hidden rounded-lg bg-slate-900/60 border border-slate-800 relative">
+            <canvas id="poster-canvas" width="600" height="450" class="hidden w-full h-full object-contain"></canvas>
+            <img id="ai-preview-img" class="hidden w-full h-full object-cover rounded-lg" alt="Nöro Görsel" />
+            <div id="vis-placeholder" class="text-center text-xs text-slate-500 px-4">
+              Soldan bir açıklama yazıp görsel üretin.
+            </div>
+          </div>
+          <div class="w-full flex gap-2 mt-4">
+            <button onclick="attachVisualToNode()" id="btn-attach-vis" disabled class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-semibold rounded-lg transition">
+              📌 Balona Kaydet
+            </button>
+            <button onclick="downloadGeneratedVisual()" id="btn-download-vis" disabled class="py-2 px-3 bg-slate-800 disabled:opacity-40 text-slate-200 text-xs font-semibold rounded-lg border border-slate-700 transition">
+              ⬇️ İndir
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: ADD NODE -->
+  <div id="add-node-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white">➕ Manuel Kavram Balonu Ekle</h3>
+        <button onclick="closeAddNodeModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">Kavram Adı</label>
+          <input id="custom-node-name" type="text" placeholder="Örn: Amigdala, GABA, Default Mode..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-slate-200 focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">Kavram Türü</label>
+          <select id="custom-node-type" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200">
+            <option value="hub|#6366f1">🟣 Ana Alan (Hub)</option>
+            <option value="child|#10b981">🟢 Beyin Bölgesi</option>
+            <option value="child|#f59e0b">🟡 Mekanizma / Süreç</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">Bağlanacağı Ana Balon</label>
+          <select id="custom-node-parent" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200"></select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">Açıklama</label>
+          <textarea id="custom-node-desc" rows="2" placeholder="Kısa açıklama..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200"></textarea>
+        </div>
+        <button onclick="createCustomNode()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition">
+          Haritaya Ekle
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: FLASHCARDS -->
+  <div id="flashcards-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">🗂️ Bilgi Kartlarım</h3>
+          <p class="text-[11px] text-slate-400">Kartlara tıklayarak notlarınızı görün</p>
+        </div>
+        <button onclick="closeFlashcardsModal()" class="text-slate-400 hover:text-white bg-slate-800 p-1.5 rounded-lg">✕</button>
+      </div>
+      <div id="flashcards-grid" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    const NEURO_ONTOLOGY = {
+      hubs: {
+        "Bellek": { color: "#6366f1", keywords: ["memory", "memories", "remember", "recall", "forgetting", "amnesia", "bellek", "hafıza", "alzheimer", "episodic", "working memory"], desc: "Kodlama, konsolidasyon ve geri çağrım sistemleri." },
+        "Nöroplastisite": { color: "#ec4899", keywords: ["plasticity", "rewire", "synapse", "synaptic", "learning", "adaptation", "cortical", "nöroplastisite"], desc: "Sinaptik ve kortikal yeniden yapılanma kapasitesi." },
+        "Bilişsel Süreçler": { color: "#3b82f6", keywords: ["cognition", "cognitive", "attention", "decision", "perception", "pitch", "empathy", "language", "dikkat", "algı"], desc: "Dikkat, algı, karar ve yürütücü işlevler." },
+        "Duygu ve Stres": { color: "#f43f5e", keywords: ["stress", "anxiety", "depression", "trauma", "fear", "emotion", "panic", "stres", "anksiyete"], desc: "Limbik tepkiler ve stres ekseni (HPA)." },
+        "Uyku ve Ritim": { color: "#8b5cf6", keywords: ["sleep", "napping", "circadian", "insomnia", "dream", "rest", "uyku", "rem", "spindle"], desc: "Uyku mimarisi ve konsolidasyon döngüleri." },
+        "Hesaplamalı Sinirbilim": { color: "#06b6d4", keywords: ["ai", "artificial intelligence", "neural network", "computational", "spiking", "prediction", "model", "yapay zeka"], desc: "Nöral devrelerin matematiksel modelleri ve SNN." }
+      },
+      children: {
+        "Hipokampus": { parent: "Bellek", color: "#10b981", keywords: ["hippocampus", "hippocampal", "hipokampus", "spatial memory"], desc: "Epizodik bellek ve uzamsal navigasyon merkezi." },
+        "İnternöronlar": { parent: "Bellek", color: "#10b981", keywords: ["interneuron", "interneurons", "timing", "gamma", "inhibitory", "gaba"], desc: "Zamanlama ve gama osilasyonlarını düzenleyen nöronlar." },
+        "Alzheimer & Demans": { parent: "Bellek", color: "#f59e0b", keywords: ["alzheimer", "dementia", "apoe4", "amyloid", "tau", "neurodegeneration"], desc: "İlerleyici sinaptik kayıp ve nörodejenerasyon." },
+        "Prefrontal Korteks": { parent: "Bilişsel Süreçler", secondaryParent: "Bellek", color: "#10b981", keywords: ["prefrontal", "pfc", "executive", "attention", "forgive", "empathy"], desc: "Çalışma belleği ve karar kontrolü." },
+        "Sinaptik Plastisite (LTP)": { parent: "Nöroplastisite", secondaryParent: "Bellek", color: "#f59e0b", keywords: ["synapse", "synaptic", "ltp", "long-term potentiation", "rewire"], desc: "Uzun süreli güçlenme ve bağlantı değişimi." },
+        "Duyusal Korteks": { parent: "Nöroplastisite", color: "#10b981", keywords: ["sensory", "auditory", "visual", "blindness", "pitch"], desc: "Çapraz-modal duyusal adaptasyon." },
+        "Amigdala & Hipotalamus": { parent: "Duygu ve Stres", color: "#10b981", keywords: ["amygdala", "hypothalamus", "fear", "panic", "stress", "trauma"], desc: "Tehdit ve stres yanıt merkezleri." },
+        "Spiking Sinir Ağları": { parent: "Hesaplamalı Sinirbilim", color: "#f59e0b", keywords: ["spiking", "multidimensional prediction", "predictive coding"], desc: "Aksiyon potansiyeli zamanlamalı tahmin modelleri." },
+        "Sirkadiyen & REM Döngüsü": { parent: "Uyku ve Ritim", secondaryParent: "Bellek", color: "#f59e0b", keywords: ["sleep quality", "rem", "spindle", "circadian"], desc: "Uyku iğcikleri ile bellek aktarımı." }
+      }
+    };
+
+    const INITIAL_ARTICLES = [
+      {
+        id: "nn-1",
+        enTitle: "Resetting Interneuron Timing Rescues Memory in Alzheimer's",
+        trTitle: "İnternöron Zamanlamasını Sıfırlamak Alzheimer'da Belleği Kurtarıyor",
+        enSummary: "Researchers discovered that restoring the precise firing timing of hippocampal interneurons rescues spatial memory formation and synaptic plasticity in models of Alzheimer's disease.",
+        trSummary: "Araştırmacılar, hipokampustaki internöronların ateşleme zamanlamasını yeniden senkronize etmenin, Alzheimer hastalığı modellerinde uzamsal bellek oluşumunu ve sinaptik plastisiteyi geri kazandırdığını keşfetti.",
+        academic: {
+          aim: "Alzheimer patolojisinde bellek kaybının internöron zamanlama bozukluğuyla ilişkisini test etmek.",
+          method: "In vivo elektrofizyoloji ve hedefli devre modülasyonu.",
+          mechanism: "Zamanlama düzeltildiğinde teta-gama osilasyonları ve LTP geri kazandı."
+        },
+        link: "https://neurosciencenews.com/",
+        date: "Neuroscience News",
+        detectedHubs: ["Bellek", "Nöroplastisite"],
+        detectedChildren: ["Hipokampus", "İnternöronlar", "Alzheimer & Demans", "Sinaptik Plastisite (LTP)"]
+      },
+      {
+        id: "nn-2",
+        enTitle: "How the Hippocampus Organizes Episodic Memories Across Time",
+        trTitle: "Hipokampus Epizodik Anıları Zaman İçinde Nasıl Organize Ediyor?",
+        enSummary: "A new study reveals how neural ensembles in the hippocampus and prefrontal cortex link separate events into coherent episodic memories during recall.",
+        trSummary: "Yeni bir çalışma, hipokampus ve prefrontal korteksteki nöron topluluklarının ayrı olayları hatırlama sırasında nasıl tutarlı epizodik belleklere dönüştürdüğünü ortaya koyuyor.",
+        academic: {
+          aim: "Zamanla ayrık olayların tek bir epizodik öykü olarak bağlanmasını incelemek.",
+          method: "Yüksek çözünürlüklü fMRI ve örüntü benzerliği analizi.",
+          mechanism: "Hipokampus bağlamı kodlarken prefrontal korteks anıları şematize eder."
+        },
+        link: "https://neurosciencenews.com/",
+        date: "Neuroscience News",
+        detectedHubs: ["Bellek", "Bilişsel Süreçler"],
+        detectedChildren: ["Hipokampus", "Prefrontal Korteks", "Sinaptik Plastisite (LTP)"]
+      },
+      {
+        id: "nn-3",
+        enTitle: "A Single Neural Circuit Unifies Multidimensional Prediction",
+        trTitle: "Tek Bir Nöral Devre Çok Boyutlu Tahminlemeyi Birleştiriyor",
+        enSummary: "Researchers show a single spiking neural network predicts event identity, timing, and probability using local synaptic learning rules.",
+        trSummary: "Araştırmacılar, tek bir ateşlemeli (spiking) sinir ağının yerel sinaptik öğrenme kurallarını kullanarak bir olayın kimliğini, zamanlamasını ve olasılığını aynı anda tahmin edebildiğini gösterdi.",
+        academic: {
+          aim: "Beynin olasılıklı tahminleme mekanizmalarını modellemek.",
+          method: "Biyolojik ateşlemeli sinir ağları (SNN) simülasyonları.",
+          mechanism: "Tekrarlayan yerel sinaptik ağırlık güncellemeleri."
+        },
+        link: "https://neurosciencenews.com/",
+        date: "Neuroscience News",
+        detectedHubs: ["Hesaplamalı Sinirbilim", "Nöroplastisite"],
+        detectedChildren: ["Spiking Sinir Ağları", "Sinaptik Plastisite (LTP)"]
+      },
+      {
+        id: "nn-4",
+        enTitle: "Reading Fiction Can Rewire Real-World Forgiveness and Empathy",
+        trTitle: "Kurgu Okumak Beyindeki Empati ve Affetme Devrelerini Yeniden Şekillendiriyor",
+        enSummary: "Engaging with narrative fiction strengthens functional connectivity between the prefrontal cortex and theory-of-mind networks, promoting cognitive flexibility.",
+        trSummary: "Kurgusal metinlerle derinlemesine etkileşim kurmak, prefrontal korteks ile zihin kuramı ağları arasındaki işlevsel bağlantıyı güçlendirerek bilişsel esnekliği ve empatiyi artırıyor.",
+        academic: {
+          aim: "Kurgu okumanın sosyal biliş üzerindeki nöroplastik etkileri.",
+          method: "rs-fMRI fonksiyonel bağlantısallık analizi.",
+          mechanism: "Prefrontal korteks ile temporoparietal kavşak etkileşimi."
+        },
+        link: "https://neurosciencenews.com/",
+        date: "Neuroscience News",
+        detectedHubs: ["Nöroplastisite", "Bilişsel Süreçler"],
+        detectedChildren: ["Prefrontal Korteks", "Sinaptik Plastisite (LTP)"]
+      },
+      {
+        id: "nn-5",
+        enTitle: "Early Blindness Tunes Pitch Perception Through Cortical Plasticity",
+        trTitle: "Erken Dönem Görme Kaybı Kortikal Plastisite İle Ses Perdesi Algısını Keskinleştiriyor",
+        enSummary: "In individuals with early blindness, visual cortex regions are recruited to process fine auditory pitch distinctions, demonstrating cross-modal neuroplasticity.",
+        trSummary: "Erken dönemde görme yetisini kaybeden bireylerde, normalde görmeye ayrılmış kortikal bölgeler ince işitsel ses perdesi ayrımlarını işlemek üzere yeniden organize oluyor.",
+        academic: {
+          aim: "Duyusal yoksunluğun görsel korteksteki (V1) işitsel yapıya etkisi.",
+          method: "Psikoakustik testler ve kortikal haritalama.",
+          mechanism: "Çapraz-modal nöroplastisite ile oksipital korteks adaptasyonu."
+        },
+        link: "https://neurosciencenews.com/",
+        date: "Neuroscience News",
+        detectedHubs: ["Nöroplastisite", "Bilişsel Süreçler"],
+        detectedChildren: ["Duyusal Korteks"]
+      },
+      {
+        id: "nn-6",
+        enTitle: "Why Past Trauma Amplifies Future Stress: Hypothalamic Circuit Identified",
+        trTitle: "Geçmiş Travma Gelecekteki Stresi Neden Artırır? Hipotalamik Devre Keşfedildi",
+        enSummary: "A newly discovered circuit in the anterior hypothalamus acts as a volume knob that dials up future stress reactivity and anxiety after trauma.",
+        trSummary: "Ön hipotalamusta yeni keşfedilen bir nöral devre, travma sonrasında gelecekteki stres tepkiselliğini ve anksiyeteyi yükselten bir ses düğmesi gibi çalışıyor.",
+        academic: {
+          aim: "Travmanın yıllar sonra bile stres duyarlılığı yaratma nedeni.",
+          method: "Kalsiyum görüntüleme ve kemogenetik inhibisyon.",
+          mechanism: "Anterior hipotalamusta kalıcı sinaptik uyarılabilirlik artışı."
+        },
+        link: "https://neurosciencenews.com/",
+        date: "Neuroscience News",
+        detectedHubs: ["Duygu ve Stres", "Nöroplastisite"],
+        detectedChildren: ["Amigdala & Hipotalamus", "Sinaptik Plastisite (LTP)"]
+      },
+      {
+        id: "nn-7",
+        enTitle: "Sleep Spindles Coordinate Hippocampal-Cortical Memory Consolidation",
+        trTitle: "Uyku İğcikleri Hipokampus ve Korteks Arasındaki Bellek Konsolidasyonunu Yönetiyor",
+        enSummary: "During deep non-REM sleep, synchronized waves between the hippocampus and prefrontal cortex lock in newly learned information into long-term memory.",
+        trSummary: "Derin uyku sırasında hipokampus ve prefrontal korteks arasında gerçekleşen senkronize uyku iğcikleri, gün içinde öğrenilen yeni bilgilerin uzun süreli belleğe aktarılmasını sağlıyor.",
+        academic: {
+          aim: "NREM uyku iğciklerinin bellek transferindeki rolü.",
+          method: "Polisomnografi (EEG) ve sharp-wave ripples analizi.",
+          mechanism: "Hipokampal tekrarın uyku iğcikleriyle milisaniyelik senkronizasyonu."
+        },
+        link: "https://neurosciencenews.com/",
+        date: "Neuroscience News",
+        detectedHubs: ["Uyku ve Ritim", "Bellek"],
+        detectedChildren: ["Hipokampus", "Prefrontal Korteks", "Sirkadiyen & REM Döngüsü"]
+      }
+    ];
+
+    let articles = [...INITIAL_ARTICLES];
+    let currentFilter = 'ALL';
+    let activeArticleId = null;
+    let activeInspectedNodeId = null;
+    let lastGeneratedDataUrl = null;
+
+    let readArticleIds = JSON.parse(localStorage.getItem('nz_read_articles') || '[]');
+    let savedNotes = JSON.parse(localStorage.getItem('nz_notes') || '[]');
+    let graphData = JSON.parse(localStorage.getItem('nz_graph_data') || '{"nodes":[], "links":[]}');
+
+    graphData.nodes.forEach(n => {
+      if (!n.articleIds) n.articleIds = [...readArticleIds];
+      if (!n.customImage) n.customImage = null;
+    });
+
+    function saveState() {
+      const cleanNodes = graphData.nodes.map(n => ({
+        id: n.id, group: n.group, color: n.color, count: n.count, desc: n.desc,
+        articleIds: n.articleIds || [], customImage: n.customImage || null
+      }));
+      const cleanLinks = graphData.links.map(l => ({
+        source: typeof l.source === 'object' ? l.source.id : l.source,
+        target: typeof l.target === 'object' ? l.target.id : l.target,
+        weight: l.weight || 1, isHubLink: l.isHubLink
+      }));
+      localStorage.setItem('nz_graph_data', JSON.stringify({ nodes: cleanNodes, links: cleanLinks }));
+      localStorage.setItem('nz_read_articles', JSON.stringify(readArticleIds));
+      localStorage.setItem('nz_notes', JSON.stringify(savedNotes));
+      updateStatsUI();
+    }
+
+    function updateStatsUI() {
+      document.getElementById('stat-articles').textContent = readArticleIds.length;
+      document.getElementById('stat-nodes').textContent = graphData.nodes.length;
+      document.getElementById('stat-links').textContent = graphData.links.length;
+      document.getElementById('stat-notes').textContent = savedNotes.length;
+      document.getElementById('count-all').textContent = articles.length;
+
+      const emptyOverlay = document.getElementById('empty-map-overlay');
+      if (graphData.nodes.length > 0) emptyOverlay.classList.add('hidden');
+      else emptyOverlay.classList.remove('hidden');
+    }
+
+    function analyzeArticleConcepts(text) {
+      const lower = text.toLowerCase();
+      const hubs = new Set();
+      const children = new Set();
+      for (const [hubName, data] of Object.entries(NEURO_ONTOLOGY.hubs)) {
+        if (data.keywords.some(kw => lower.includes(kw))) hubs.add(hubName);
+      }
+      for (const [childName, data] of Object.entries(NEURO_ONTOLOGY.children)) {
+        if (data.keywords.some(kw => lower.includes(kw))) {
+          children.add(childName);
+          hubs.add(data.parent);
+        }
+      }
+      if (hubs.size === 0) hubs.add("Bilişsel Süreçler");
+      return { detectedHubs: Array.from(hubs), detectedChildren: Array.from(children) };
+    }
+
+    async function translateTextFree(text, from = 'en', to = 'tr') {
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        return data[0].map(part => part[0]).join('');
+      } catch (e) {
+        return text;
+      }
+    }
+
+    async function searchLiveTopic() {
+      const query = document.getElementById('search-input').value.trim();
+      if (!query) return fetchLiveNews('');
+      const enQuery = await translateTextFree(query, 'tr', 'en');
+      await fetchLiveNews(enQuery);
+    }
+
+    async function fetchLiveNews(searchQuery = '') {
+      const statusEl = document.getElementById('feed-status');
+      const btn = document.getElementById('refresh-btn');
+      statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span> Çekiliyor...`;
+      if (btn) btn.disabled = true;
+
+      try {
+        const feedUrl = searchQuery
+          ? `https://neurosciencenews.com/?s=${encodeURIComponent(searchQuery)}&feed=rss2`
+          : `https://neurosciencenews.com/feed/`;
+        const rssUrl = encodeURIComponent(feedUrl);
+        const response = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
+        const data = await response.json();
+
+        if (data && data.items && data.items.length > 0) {
+          const liveItems = await Promise.all(data.items.map(async (item, idx) => {
+            const cleanDesc = item.description.replace(/<[^>]*>?/gm, '').trim().slice(0, 480) + "...";
+            const combinedText = `${item.title} ${cleanDesc} ${(item.categories || []).join(' ')}`;
+            const concepts = analyzeArticleConcepts(combinedText);
+
+            const [trTitle, trSummary] = await Promise.all([
+              translateTextFree(item.title, 'en', 'tr'),
+              translateTextFree(cleanDesc, 'en', 'tr')
+            ]);
+
+            return {
+              id: "live-" + idx + "-" + Math.random().toString(36.substring(2,7)),
+              enTitle: item.title,
+              trTitle: trTitle,
+              enSummary: cleanDesc,
+              trSummary: trSummary,
+              academic: {
+                aim: `Bu çalışma, ${concepts.detectedHubs.join(' ve ')} mekanizmalarını incelemektedir.`,
+                method: `Güncel NeuroscienceNews raporu analizi (${(item.categories || ['Sinirbilim']).slice(0,3).join(', ')}).`,
+                mechanism: `${concepts.detectedChildren.join(', ') || 'Nöral devreler'} üzerindeki sinaptik etkiler.`
+              },
+              link: item.link,
+              date: searchQuery ? `Arama: "${searchQuery}"` : "Canlı Akış • Neuroscience News",
+              detectedHubs: concepts.detectedHubs,
+              detectedChildren: concepts.detectedChildren
+            };
+          }));
+
+          // Merge without duplicates based on title
+          const existingTitles = new Set(articles.map(a => a.enTitle));
+          const uniqueNewItems = liveItems.filter(item => !existingTitles.has(item.enTitle));
+          articles = [...uniqueNewItems, ...articles];
+
+          renderArticles();
+          statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ${uniqueNewItems.length} Yeni Makale Eklendi`;
+        } else {
+          statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span> Arşiv Güncel`;
+        }
+      } catch (err) {
+        statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span> Hazır Liste`;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function filterArticles(topic, btnEl) {
+      currentFilter = topic;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white');
+        btn.classList.add('bg-slate-800', 'text-slate-300');
+      });
+      if (btnEl) {
+        btnEl.classList.remove('bg-slate-800', 'text-slate-300');
+        btnEl.classList.add('bg-indigo-600', 'text-white');
+      }
+      renderArticles();
+    }
+
+    function renderArticles() {
+      const container = document.getElementById('articles-container');
+      const query = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+
+      const filtered = articles.filter(a => {
+        const matchesTopic = currentFilter === 'ALL' || a.detectedHubs.includes(currentFilter);
+        const matchesQuery = !query ||
+          a.trTitle.toLowerCase().includes(query) ||
+          a.enTitle.toLowerCase().includes(query) ||
+          a.trSummary.toLowerCase().includes(query) ||
+          a.detectedHubs.some(h => h.toLowerCase().includes(query)) ||
+          a.detectedChildren.some(c => c.toLowerCase().includes(query));
+        return matchesTopic && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center p-6 border border-slate-800 rounded-xl bg-slate-900/40 text-xs text-slate-400 space-y-2">
+            <div>Bu kriterde makale bulunamadı.</div>
+            <button onclick="searchLiveTopic()" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-medium">
+              🌐 Web'den Canlı Ara ve Arşivi Genişlet
+            </button>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(art => {
+        const isRead = readArticleIds.includes(art.id);
+        const allBadges = [
+          ...art.detectedHubs.map(h => `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">🧠 ${h}</span>`),
+          ...art.detectedChildren.map(c => `<span class="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">↳ ${c}</span>`)
+        ].join('');
+
+        return `
+          <article class="p-4 rounded-xl border transition-all duration-200 ${isRead ? 'bg-slate-900/40 border-slate-800/80' : 'bg-slate-800/40 hover:bg-slate-800/70 border-slate-700/70 shadow-sm'}">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+              <span>${art.date}</span>
+              ${isRead ? '<span class="text-emerald-400 font-semibold">✓ Haritada</span>' : ''}
+            </div>
+            <h3 class="text-sm font-bold text-white leading-snug mb-1.5">${art.trTitle}</h3>
+            <p class="text-xs text-slate-400 line-clamp-2 mb-2.5 leading-relaxed">${art.trSummary}</p>
+            <div class="flex flex-wrap gap-1 mb-3">${allBadges}</div>
+            <button onclick="readArticle('${art.id}')" class="w-full py-2 px-3 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 ${isRead ? 'bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20'}">
+              <span>${isRead ? 'Detaylı İncele (+1 Güçlendir)' : 'Türkçe Oku & Haritayı Büyüt'}</span>
+              <span>&rarr;</span>
+            </button>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function readArticle(articleId) {
+      const art = articles.find(a => a.id === articleId);
+      if (!art) return;
+      activeArticleId = articleId;
+
+      if (!readArticleIds.includes(articleId)) {
+        readArticleIds.push(articleId);
+      }
+
+      const growthSummary = updateMindMapWithConcepts(art.detectedHubs, art.detectedChildren, articleId);
+      saveState();
+      renderArticles();
+
+      document.getElementById('modal-title').textContent = art.trTitle;
+      document.getElementById('modal-tags').innerHTML = [
+        ...art.detectedHubs.map(h => `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-500/20 text-indigo-300">Ana Balon: ${h}</span>`),
+        ...art.detectedChildren.map(c => `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/20 text-emerald-300">Alt Balon: ${c}</span>`)
+      ].join('');
+
+      document.getElementById('modal-growth-text').innerHTML = growthSummary;
+
+      const acad = art.academic || { aim: "Nöral devre analizi.", method: "Deneysel model.", mechanism: "Sinaptik plastisite." };
+      document.getElementById('modal-body').innerHTML = `
+        <p class="text-sm sm:text-base text-slate-100 font-medium leading-relaxed">${art.trSummary}</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-indigo-500/25">
+            <div class="text-xs font-bold text-indigo-400 mb-1">🎯 Amaç</div>
+            <p class="text-xs text-slate-300 leading-relaxed">${acad.aim}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-emerald-500/25">
+            <div class="text-xs font-bold text-emerald-400 mb-1">🔬 Metot</div>
+            <p class="text-xs text-slate-300 leading-relaxed">${acad.method}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-amber-500/25">
+            <div class="text-xs font-bold text-amber-400 mb-1">⚡ Mekanizma</div>
+            <p class="text-xs text-slate-300 leading-relaxed">${acad.mechanism}</p>
+          </div>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-950/50 border border-slate-800 text-xs text-slate-400">
+          <div class="font-semibold text-slate-300 mb-0.5">Orijinal İngilizce:</div>
+          <div class="italic text-indigo-300 mb-1">"${art.enTitle}"</div>
+          <div>${art.enSummary}</div>
+        </div>
+      `;
+
+      document.getElementById('article-note-input').value = '';
+      document.getElementById('modal-source-link').href = art.link;
+
+      const modal = document.getElementById('reader-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReaderModal() {
+      document.getElementById('reader-modal').classList.add('hidden');
+      document.getElementById('reader-modal').classList.remove('flex');
+    }
+
+    const svg = d3.select("#mindmap-svg");
+    let width = document.getElementById("mindmap-svg").clientWidth || 800;
+    let height = document.getElementById("mindmap-svg").clientHeight || 600;
+
+    const gContainer = svg.append("g");
+    const linkGroup = gContainer.append("g").attr("class", "links");
+    const nodeGroup = gContainer.append("g").attr("class", "nodes");
+
+    svg.call(d3.zoom().scaleExtent([0.35, 3.5]).on("zoom", (e) => gContainer.attr("transform", e.transform)));
+
+    let simulation = d3.forceSimulation()
+      .force("link", d3.forceLink().id(d => d.id).distance(d => d.isHubLink ? 155 : 110))
+      .force("charge", d3.forceManyBody().strength(d => d.group === 'hub' ? -580 : -300))
+      .force("center", d3.forceCenter(width / 2, height / 2))
+      .force("collide", d3.forceCollide().radius(d => getNodeRadius(d) + 20).iterations(2));
+
+    function getNodeRadius(d) {
+      const base = d.group === 'hub' ? 28 : 19;
+      return Math.min(base + (d.count - 1) * 7, 74);
+    }
+
+    function updateMindMapWithConcepts(hubs, children, articleId = null) {
+      let messages = [];
+      hubs.forEach(hubName => {
+        let existing = graphData.nodes.find(n => n.id === hubName);
+        const hubInfo = NEURO_ONTOLOGY.hubs[hubName] || { color: "#6366f1", desc: "Araştırma alanı." };
+        if (existing) {
+          existing.count += 1;
+          if (articleId && !existing.articleIds.includes(articleId)) existing.articleIds.push(articleId);
+          messages.push(`<strong>${hubName}</strong> büyüdü (Lv.${existing.count})`);
+        } else {
+          graphData.nodes.push({
+            id: hubName, group: 'hub', color: hubInfo.color, count: 1, desc: hubInfo.desc,
+            articleIds: articleId ? [articleId] : [], customImage: null,
+            x: width / 2 + (Math.random() - 0.5) * 80, y: height / 2 + (Math.random() - 0.5) * 80
+          });
+          messages.push(`Yeni balon: <strong>${hubName}</strong>`);
+        }
+      });
+
+      for (let i = 0; i < hubs.length; i++) {
+        for (let j = i + 1; j < hubs.length; j++) {
+          addOrStrengthenLink(hubs[i], hubs[j], true);
+        }
+      }
+
+      children.forEach(childName => {
+        const childInfo = NEURO_ONTOLOGY.children[childName];
+        if (!childInfo) return;
+        let existing = graphData.nodes.find(n => n.id === childName);
+        if (existing) {
+          existing.count += 1;
+          if (articleId && !existing.articleIds.includes(articleId)) existing.articleIds.push(articleId);
+          messages.push(`<strong>${childName}</strong> güçlendi (Lv.${existing.count})`);
+        } else {
+          graphData.nodes.push({
+            id: childName, group: 'child', color: childInfo.color, count: 1, desc: childInfo.desc,
+            articleIds: articleId ? [articleId] : [], customImage: null,
+            x: width / 2 + (Math.random() - 0.5) * 120, y: height / 2 + (Math.random() - 0.5) * 120
+          });
+          messages.push(`<strong>${childName}</strong> ➔ <strong>${childInfo.parent}</strong>`);
+        }
+        addOrStrengthenLink(childInfo.parent, childName, false);
+        if (childInfo.secondaryParent && graphData.nodes.some(n => n.id === childInfo.secondaryParent)) {
+          addOrStrengthenLink(childInfo.secondaryParent, childName, false);
+        }
+      });
+
+      renderGraph();
+      return messages.join(" • ");
+    }
+
+    function addOrStrengthenLink(sourceId, targetId, isHubLink) {
+      let existingLink = graphData.links.find(l => {
+        const s = typeof l.source === 'object' ? l.source.id : l.source;
+        const t = typeof l.target === 'object' ? l.target.id : l.target;
+        return (s === sourceId && t === targetId) || (s === targetId && t === sourceId);
+      });
+      if (existingLink) {
+        existingLink.weight = (existingLink.weight || 1) + 1;
+      } else {
+        graphData.links.push({ source: sourceId, target: targetId, weight: 1, isHubLink: isHubLink });
+      }
+    }
+
+    function renderGraph() {
+      const links = linkGroup.selectAll("line").data(graphData.links, d => {
+        const s = typeof d.source === 'object' ? d.source.id : d.source;
+        const t = typeof d.target === 'object' ? d.target.id : d.target;
+        return `${s}-${t}`;
+      });
+      links.exit().remove();
+      const linksEnter = links.enter().append("line").attr("stroke-opacity", 0.65).attr("stroke-linecap", "round");
+      const allLinks = linksEnter.merge(links)
+        .attr("stroke-width", d => Math.min(1.8 + (d.weight || 1) * 1.2, 8))
+        .attr("stroke", d => d.isHubLink ? "#6366f1" : "#10b981");
+
+      const nodes = nodeGroup.selectAll("g.node-item").data(graphData.nodes, d => d.id);
+      nodes.exit().remove();
+
+      const nodesEnter = nodes.enter().append("g").attr("class", "node-item")
+        .call(d3.drag().on("start", dragstarted).on("drag", dragged).on("end", dragended))
+        .on("click", (e, d) => { e.stopPropagation(); openNodeDrawer(d.id); });
+
+      nodesEnter.append("circle").attr("class", "glow-circle").attr("fill", "none").attr("stroke", d => d.color).attr("stroke-opacity", 0.25).attr("stroke-width", 6);
+      nodesEnter.append("circle").attr("class", "node-circle").attr("fill", d => d.color).attr("fill-opacity", 0.9).attr("stroke", "#ffffff").attr("stroke-width", 2);
+      nodesEnter.append("text").attr("class", "node-count").attr("text-anchor", "middle").attr("dy", "0.32em").attr("fill", "#ffffff").attr("font-size", "11px").attr("font-weight", "bold").style("pointer-events", "none");
+      nodesEnter.append("text").attr("class", "node-label").attr("text-anchor", "middle").attr("fill", "#f8fafc").attr("font-weight", "600").style("pointer-events", "none").style("text-shadow", "0 2px 6px rgba(0,0,0,0.95)");
+
+      const allNodes = nodesEnter.merge(nodes);
+      allNodes.select(".node-circle").attr("r", d => getNodeRadius(d)).attr("stroke", d => d.customImage ? "#f472b6" : "#ffffff").attr("stroke-width", d => d.customImage ? 3.5 : 2);
+      allNodes.select(".glow-circle").attr("r", d => getNodeRadius(d) + 5);
+      allNodes.select(".node-count").text(d => `Lv.${d.count}`);
+      allNodes.select(".node-label").attr("dy", d => getNodeRadius(d) + 16).attr("font-size", d => d.group === 'hub' ? "13px" : "11px").text(d => d.id);
+
+      simulation.nodes(graphData.nodes).on("tick", () => {
+        allLinks.attr("x1", d => d.source.x).attr("y1", d => d.source.y).attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+        allNodes.attr("transform", d => `translate(${d.x},${d.y})`);
+      });
+      simulation.force("link").links(graphData.links);
+      simulation.force("collide").radius(d => getNodeRadius(d) + 22);
+      simulation.alpha(0.8).restart();
+    }
+
+    function openNodeDrawer(nodeId) {
+      const node = graphData.nodes.find(n => n.id === nodeId);
+      if (!node) return;
+      activeInspectedNodeId = nodeId;
+
+      document.getElementById('drawer-title').textContent = node.id;
+      document.getElementById('drawer-badge').textContent = `Seviye ${node.count} • ${node.group === 'hub' ? 'Ana Alan' : 'Alt Yapı'}`;
+      document.getElementById('drawer-desc').textContent = node.desc || 'Aktif kavram.';
+
+      const imgBox = document.getElementById('drawer-image-box');
+      if (node.customImage) {
+        imgBox.innerHTML = `<img src="${node.customImage}" class="w-full h-44 object-cover" alt="${node.id}" />`;
+      } else {
+        imgBox.innerHTML = `<div class="p-4 text-center text-slate-500 text-[11px]">Görsel yok.<br/><button onclick="openVisualStudioForCurrentNode()" class="mt-2 px-3 py-1 bg-fuchsia-600/20 text-fuchsia-300 border border-fuchsia-500/30 rounded-lg">🎨 Üret</button></div>`;
+      }
+
+      const artListEl = document.getElementById('drawer-articles-list');
+      const relatedArticles = articles.filter(a => (node.articleIds && node.articleIds.includes(a.id)) || (readArticleIds.includes(a.id) && (a.detectedHubs.includes(node.id) || a.detectedChildren.includes(node.id))));
+      artListEl.innerHTML = relatedArticles.length === 0 ? `<div class="text-slate-500 italic text-[11px]">İlişkili makale yok.</div>` : relatedArticles.map(a => `<div onclick="readArticle('${a.id}')" class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer transition"><div class="font-semibold text-indigo-300 text-xs">${a.trTitle}</div></div>`).join('');
+
+      const notesListEl = document.getElementById('drawer-notes-list');
+      const nodeNotes = savedNotes.filter(n => n.concepts.includes(node.id));
+      notesListEl.innerHTML = nodeNotes.length === 0 ? `<div class="text-slate-500 italic text-[11px]">Not yok.</div>` : nodeNotes.map(n => `<div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-slate-200"><p>${n.text}</p><div class="text-[10px] text-amber-400 mt-1">${n.date}</div></div>`).join('');
+
+      document.getElementById('node-drawer').classList.remove('hidden');
+    }
+
+    function closeNodeDrawer() { document.getElementById('node-drawer').classList.add('hidden'); }
+
+    function saveNoteFromDrawer() {
+      const input = document.getElementById('drawer-note-input');
+      const text = input.value.trim();
+      if (!text || !activeInspectedNodeId) return;
+      savedNotes.unshift({ id: 'note-' + Date.now(), text, concepts: [activeInspectedNodeId], sourceTitle: activeInspectedNodeId, date: new Date().toLocaleDateString('tr-TR') });
+      input.value = '';
+      saveState();
+      openNodeDrawer(activeInspectedNodeId);
+    }
+
+    function saveNoteFromArticle() {
+      const input = document.getElementById('article-note-input');
+      const text = input.value.trim();
+      if (!text || !activeArticleId) return;
+      const art = articles.find(a => a.id === activeArticleId);
+      const concepts = art ? [...art.detectedHubs, ...art.detectedChildren] : ['Bellek'];
+      savedNotes.unshift({ id: 'note-' + Date.now(), text, concepts, sourceTitle: art ? art.trTitle : 'Makale Notu', date: new Date().toLocaleDateString('tr-TR') });
+      input.value = '';
+      saveState();
+      alert('Not kaydedildi!');
+    }
+
+    function openFlashcardsModal() {
+      const grid = document.getElementById('flashcards-grid');
+      grid.innerHTML = savedNotes.length === 0 ? `<div class="col-span-2 text-center py-12 text-slate-400 text-xs">Henüz bilgi kartı yok.</div>` : savedNotes.map(n => `
+        <div onclick="this.querySelector('.card-inner').classList.toggle('rotate-y-180')" class="perspective-1000 h-48 cursor-pointer">
+          <div class="card-inner relative w-full h-full transform-style-3d">
+            <div class="absolute inset-0 backface-hidden bg-slate-800 border border-indigo-500/30 rounded-xl p-4 flex flex-col justify-between shadow">
+              <div class="text-xs font-bold text-white">${n.sourceTitle}</div>
+              <div class="text-[11px] text-amber-400">Çevirmek için tıkla 🔄</div>
+            </div>
+            <div class="absolute inset-0 backface-hidden rotate-y-180 bg-indigo-950 border border-amber-500/40 rounded-xl p-4 flex flex-col justify-between shadow">
+              <p class="text-xs text-slate-100">${n.text}</p>
+              <div class="text-[10px] text-slate-400">${n.date}</div>
+            </div>
+          </div>
+        </div>`).join('');
+      document.getElementById('flashcards-modal').classList.remove('hidden');
+      document.getElementById('flashcards-modal').classList.add('flex');
+    }
+
+    function closeFlashcardsModal() { document.getElementById('flashcards-modal').classList.add('hidden'); document.getElementById('flashcards-modal').classList.remove('flex'); }
+
+    function openAddNodeModal() {
+      document.getElementById('custom-node-parent').innerHTML = `<option value="">-- Bağımsız --</option>` + graphData.nodes.map(n => `<option value="${n.id}">${n.id}</option>`).join('');
+      document.getElementById('add-node-modal').classList.remove('hidden');
+      document.getElementById('add-node-modal').classList.add('flex');
+    }
+    function closeAddNodeModal() { document.getElementById('add-node-modal').classList.add('hidden'); document.getElementById('add-node-modal').classList.remove('flex'); }
+
+    function createCustomNode() {
+      const name = document.getElementById('custom-node-name').value.trim();
+      if (!name) return;
+      const [group, color] = document.getElementById('custom-node-type').value.split('|');
+      const parentId = document.getElementById('custom-node-parent').value;
+      const desc = document.getElementById('custom-node-desc').value.trim() || "Özel kavram.";
+      let existing = graphData.nodes.find(n => n.id.toLowerCase() === name.toLowerCase());
+      if (existing) existing.count++;
+      else graphData.nodes.push({ id: name, group, color, count: 1, desc, articleIds: [], customImage: null, x: width/2, y: height/2 });
+      if (parentId) addOrStrengthenLink(parentId, name, group === 'hub');
+      saveState(); renderGraph(); closeAddNodeModal();
+    }
+
+    function populateVisualNodeSelect(nodeId = null) {
+      document.getElementById('vis-node-select').value = nodeId;
+    }
+
+    function openVisualStudio() {
+      document.getElementById('vis-node-select').innerHTML = graphData.nodes.map(n => `<option value="${n.id}">${n.id}</option>`).join('') || '<option value="Bellek">Bellek</option>';
+      document.getElementById('visual-modal').classList.remove('hidden');
+      document.getElementById('visual-modal').classList.add('flex');
+    }
+
+    function openVisualStudioForCurrentNode() {
+      openVisualStudio();
+      if (activeInspectedNodeId) document.getElementById('vis-node-select').value = activeInspectedNodeId;
+    }
+
+    function openVisualStudioFromArticle() {
+      const art = articles.find(a => a.id === activeArticleId);
+      if (!art) return;
+      closeReaderModal();
+      openVisualStudio();
+      document.getElementById('vis-prompt').value = art.trTitle;
+      generateCanvasPoster();
+    }
+
+    function closeVisualStudio() { document.getElementById('visual-modal').classList.add('hidden'); document.getElementById('visual-modal').classList.remove('flex'); }
+
+    async function generateAIVisual() {
+      const rawPrompt = document.getElementById('vis-prompt').value.trim() || 'Neural network';
+      const enPrompt = await translateTextFree(rawPrompt, 'tr', 'en');
+      const aiUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(enPrompt)}?width=640&height=480&nologo=true`;
+      const img = document.getElementById('ai-preview-img');
+      img.onload = () => {
+        document.getElementById('vis-placeholder').classList.add('hidden');
+        img.classList.remove('hidden');
+        lastGeneratedDataUrl = aiUrl;
+        document.getElementById('btn-attach-vis').disabled = false;
+        document.getElementById('btn-download-vis').disabled = false;
+      };
+      img.src = aiUrl;
+    }
+
+    function generateCanvasPoster() {
+      const canvas = document.getElementById('poster-canvas');
+      const ctx = canvas.getContext('2d');
+      const concept = document.getElementById('vis-node-select').value || 'Sinirbilim';
+      document.getElementById('vis-placeholder').classList.add('hidden');
+      document.getElementById('ai-preview-img').classList.add('hidden');
+      canvas.classList.remove('hidden');
+
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < 30; i++) {
+        ctx.beginPath(); ctx.arc(Math.random()*canvas.width, Math.random()*canvas.height, 3+Math.random()*4, 0, Math.PI*2);
+        ctx.fillStyle = '#818cf8'; ctx.fill();
+      }
+      ctx.fillStyle = '#34d399'; ctx.font = 'bold 14px Inter'; ctx.fillText(`KAVRAM: ${concept.toUpperCase()}`, 30, 60);
+      lastGeneratedDataUrl = canvas.toDataURL('image/png');
+      document.getElementById('btn-attach-vis').disabled = false;
+      document.getElementById('btn-download-vis').disabled = false;
+    }
+
+    function attachVisualToNode() {
+      const target = document.getElementById('vis-node-select').value;
+      let node = graphData.nodes.find(n => n.id === target);
+      if (node && lastGeneratedDataUrl) {
+        node.customImage = lastGeneratedDataUrl;
+        saveState(); renderGraph(); closeVisualStudio(); openNodeDrawer(target);
+      }
+    }
+
+    function downloadGeneratedVisual() {
+      if (!lastGeneratedDataUrl) return;
+      const a = document.createElement('a'); a.href = lastGeneratedDataUrl; a.download = `norozihin-gorsel.png`; a.click();
+    }
+
+    function exportMindMapAsPNG() {
+      const svgEl = document.getElementById('mindmap-svg');
+      const serializer = new XMLSerializer();
+      let svgString = serializer.serializeToString(svgEl);
+      const canvas = document.createElement('canvas');
+      canvas.width = svgEl.clientWidth || 1200; canvas.height = svgEl.clientHeight || 800;
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      const url = URL.createObjectURL(new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' }));
+      img.onload = () => {
+        ctx.fillStyle = '#070a12'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0); URL.revokeObjectURL(url);
+        const a = document.createElement('a'); a.download = `norozihin-harita.png`; a.href = canvas.toDataURL('image/png'); a.click();
+      };
+      img.src = url;
+    }
+
+    function resetMindMap() {
+      if (!confirm("Sıfırlansın mı?")) return;
+      graphData = { nodes: [], links: [] }; readArticleIds = [];
+      saveState(); renderGraph(); renderArticles(); closeNodeDrawer();
+    }
+
+    function dragstarted(e, d) { if (!e.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; }
+    function dragged(e, d) { d.fx = e.x; d.fy = e.y; }
+    function dragended(e, d) { if (!e.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }
+
+    window.addEventListener('resize', () => {
+      width = document.getElementById("mindmap-svg").clientWidth;
+      height = document.getElementById("mindmap-svg").clientHeight;
+      simulation.force("center", d3.forceCenter(width / 2, height / 2));
+      simulation.alpha(0.3).restart();
+    });
+
+    renderArticles(); renderGraph(); updateStatsUI();
+  </script>
+</body>
+</html>
