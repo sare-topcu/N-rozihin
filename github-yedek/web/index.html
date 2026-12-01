@@ -2,175 +2,339 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07051a" />
   <title>NöroZihin</title>
+  <meta name="description" content="Sinirbilim haberlerini Türkçe okuyun; okudukça büyüyen canlı bir zihin haritası ve bilgi kartlarıyla öğrenin." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236c5ae6'/%3E%3Cstop offset='1' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23fff'/%3E%3Ccircle cx='16' cy='20' r='4' fill='%23fff' opacity='.8'/%3E%3Ccircle cx='48' cy='18' r='4' fill='%23fff' opacity='.8'/%3E%3Ccircle cx='46' cy='48' r='4' fill='%23fff' opacity='.8'/%3E%3Cpath d='M16 20 32 32 48 18M32 32l14 16' stroke='%23fff' stroke-width='2.5' opacity='.8'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = { theme: { extend: { colors: {
-      slate:   { 50:'#2d2645',100:'#383052',200:'#463e62',300:'#575073',400:'#756e92',500:'#958fae',600:'#bcb5d6',700:'#e6dff6',800:'#f1ecfb',900:'#f9f6fe',950:'#ffffff' },
-      indigo:  { 100:'#3f32a0',200:'#4a3cb8',300:'#5646c8',400:'#6656d8',500:'#8b7cf6',600:'#6c5ae6',700:'#d9d1ff',800:'#e9e4ff',900:'#f2efff',950:'#f4f1ff' },
-      emerald: { 100:'#065f46',200:'#047857',300:'#05845e',400:'#0f9f72',500:'#34d399',600:'#0f9a6e',700:'#a7f3d0',800:'#d1fae5',900:'#ecfdf5',950:'#f2fdf8' },
-      amber:   { 100:'#8a3d0b',200:'#9a4510',300:'#b45309',400:'#d26a0c',500:'#fdba74',600:'#e06a1b',700:'#fed7aa',800:'#ffedd5',900:'#fff7ed',950:'#fffaf4' },
-      fuchsia: { 100:'#86124a',200:'#9d174d',300:'#b8195f',400:'#d6337f',500:'#f9a8d4',600:'#e2559a',700:'#fbcfe8',800:'#fce7f3',900:'#fdf2f8',950:'#fff6fb' },
-      purple:  { 400:'#7c4dde', 500:'#c4b5fd' },
-      pink:    { 500:'#fda4af' },
-      sky:     { 300:'#0b7fc0' },
-      rose:    { 100:'#ffe4e6', 300:'#d6304f', 600:'#e11d48' }
-    } } } };
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], display: ['"Space Grotesk"', 'Inter', 'sans-serif'], serif: ['"Instrument Serif"', 'Georgia', 'serif'] } } } };
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <style>
-    :root { --bg:#f7f3ff; --ink:#383052; --blush:#ffe6f1; --mint:#dcfaf0; --sky:#e3f1ff; }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#f7f3ff; --ink:#383052; } }
-    :root[data-theme="dark"] { --bg:#f7f3ff; --ink:#383052; }
-    body { font-family:'Inter',sans-serif; color:var(--ink); background-color:var(--bg);
-      background-image: radial-gradient(900px 520px at 0% 0%, var(--blush) 0%, transparent 60%), radial-gradient(900px 600px at 100% 100%, var(--mint) 0%, transparent 60%), radial-gradient(700px 500px at 70% 10%, var(--sky) 0%, transparent 60%); }
-    h1,h2,h3,.brand-font { font-family:'Space Grotesk',sans-serif; }
-    ::-webkit-scrollbar { width:6px; height:6px; }
-    ::-webkit-scrollbar-track { background:transparent; }
-    ::-webkit-scrollbar-thumb { background:#d6cdf3; border-radius:3px; }
-    .map-bg { background: radial-gradient(circle at 1px 1px, rgba(139,124,246,.22) 1px, transparent 0) 0 0/22px 22px, linear-gradient(160deg,#fcfaff 0%,#f3fbff 55%,#fff5fa 100%); }
-    article[data-card] { box-shadow: 0 8px 24px -14px rgba(108,90,230,.35); }
-    article[data-card]:not(.is-read) { background:#ffffff; }
-    .node-circle { transition: r .4s cubic-bezier(.34,1.56,.64,1), stroke-width .3s ease; cursor:pointer; }
-    .perspective-1000 { perspective:1000px; }
-    .transform-style-3d { transform-style:preserve-3d; transition:transform .6s; }
-    .backface-hidden { backface-visibility:hidden; }
-    .rotate-y-180 { transform:rotateY(180deg); }
-    .vis svg { display:block; width:100%; height:auto; }
-    .line-clamp-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-    :focus-visible { outline:2px solid #a5b4fc; outline-offset:2px; }
-    button:disabled { opacity:.55; cursor:wait; }
-    #modal-prev:disabled, #modal-next:disabled { cursor:default; }
+    /* ========= Sinaptik Gözlemevi — tasarım dili ========= */
+    :root {
+      --bg:#07051a; --bg2:#0e0a2b; --ink:#f3f0ff; --dim:#c9c2e8; --mute:#9a92bf; --faint:#6d6694;
+      --glass:rgba(22,16,56,.62); --glass-hi:rgba(34,26,80,.72); --line:rgba(255,255,255,.09); --line-hi:rgba(255,255,255,.16);
+      --violet:#8b7cf6; --pink:#f472b6; --mint:#34d399; --amber:#fbbf24; --sky:#60a5fa;
+      --radius:22px; --dock:440px; --gap:14px; --top:84px;
+    }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#07051a; } }
+    :root[data-theme="dark"] { --bg:#07051a; }
+    * { -webkit-tap-highlight-color: transparent; }
+    html, body { background: var(--bg); }
+    body { font-family:'Inter',system-ui,sans-serif; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased; }
+    h1,h2,h3,h4,h5,.brand-font { font-family:'Space Grotesk',sans-serif; letter-spacing:-.01em; }
+    ::selection { background: rgba(139,124,246,.45); }
+    ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:rgba(167,139,250,.28); border-radius:3px; }
+    :focus-visible { outline:2px solid #a78bfa; outline-offset:2px; border-radius:8px; }
+    button { transition: transform .15s ease, background-color .2s, border-color .2s, color .2s, opacity .2s; }
+    button:active:not(:disabled) { transform: scale(.97); }
+    button:disabled { opacity:.5; cursor:wait; }
+    #modal-prev:disabled, #modal-next:disabled { cursor:default; opacity:.3; }
     .pre-line { white-space: pre-line; }
-    /* Telefonda haber akışı ve harita sekmelerle değişir */
-    @media (max-width: 1023.98px) {
+    .line-clamp-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+
+    /* İkonlar */
+    .ic { width:1.1em; height:1.1em; display:inline-block; vertical-align:-.18em; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    .ic-fill { fill:currentColor; }
+
+    /* Aurora zemin: yavaşça dolaşan ışık kümeleri */
+    .aurora { position:fixed; inset:-20%; z-index:0; pointer-events:none; filter: blur(60px); opacity:.85; }
+    .aurora i { position:absolute; border-radius:50%; mix-blend-mode:screen; animation: drift 26s ease-in-out infinite alternate; }
+    .aurora i:nth-child(1){ width:46vw; height:46vw; left:2%; top:4%; background:radial-gradient(circle,#5b47e0 0%,transparent 65%); }
+    .aurora i:nth-child(2){ width:40vw; height:40vw; right:0; top:30%; background:radial-gradient(circle,#c0267a 0%,transparent 65%); animation-duration:32s; animation-delay:-8s; opacity:.6; }
+    .aurora i:nth-child(3){ width:38vw; height:38vw; left:30%; bottom:-6%; background:radial-gradient(circle,#0d9488 0%,transparent 65%); animation-duration:38s; animation-delay:-16s; opacity:.55; }
+    @keyframes drift { 0%{ transform:translate(0,0) scale(1);} 50%{ transform:translate(6vw,-4vh) scale(1.08);} 100%{ transform:translate(-4vw,5vh) scale(.95);} }
+    .grain { position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.06; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+    /* Cam yüzeyler */
+    .glass { background:var(--glass); border:1px solid var(--line); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); box-shadow: 0 20px 60px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.05); }
+    .glass-hi { background:var(--glass-hi); border:1px solid var(--line-hi); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); }
+    .chip { display:inline-flex; align-items:center; gap:.4rem; }
+    .btn-grad { background:linear-gradient(135deg,#7c6cf2,#5b47e0); box-shadow:0 10px 30px -12px rgba(108,90,230,.9); }
+    .btn-grad:hover { filter:brightness(1.12); }
+    .btn-studio { background:linear-gradient(135deg,#e2559a,#6c5ae6); box-shadow:0 10px 30px -12px rgba(226,85,154,.8); }
+    .btn-studio:hover { filter:brightness(1.12); }
+    .text-grad { background:linear-gradient(100deg,#c4b5fd 0%,#f9a8d4 50%,#99f6e4 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+    /* Logo: atan nöron */
+    .logo { position:relative; width:40px; height:40px; border-radius:13px; background:linear-gradient(135deg,#6c5ae6,#c084fc 55%,#f472b6); display:grid; place-items:center; box-shadow:0 8px 24px -8px rgba(192,132,252,.8); }
+    .logo::after { content:''; position:absolute; inset:-3px; border-radius:16px; border:2px solid #f472b6; opacity:0; animation: ping 2.6s ease-out infinite; }
+    @keyframes ping { 0%{ opacity:.7; transform:scale(1);} 100%{ opacity:0; transform:scale(1.45);} }
+
+    /* Yerleşim: masaüstünde harita tam ekran sahne, diğer her şey üstünde yüzer */
+    #app-header { position:relative; z-index:30; }
+    #map-pane { position:relative; }
+    .map-stage { background: radial-gradient(circle at 1px 1px, rgba(167,139,250,.22) 1px, transparent 0) 0 0/26px 26px; }
+    @media (min-width:1024px) {
+      #app-header { position:fixed; top:var(--gap); left:var(--gap); right:var(--gap); }
+      #feed-pane { position:fixed !important; top:var(--top); left:var(--gap); bottom:var(--gap); width:var(--dock) !important; height:auto !important; border-radius:var(--radius); z-index:20; }
+      #map-pane { position:fixed !important; inset:0; height:auto !important; z-index:2; }
+      #map-legend { left:calc(var(--dock) + var(--gap) * 2) !important; top:var(--top) !important; }
+      #map-tools { top:var(--top) !important; }
+      #node-drawer { top:var(--top) !important; bottom:var(--gap) !important; right:var(--gap) !important; height:auto !important; border-radius:var(--radius); }
+    }
+    @media (max-width:1023.98px) {
       body[data-pane="feed"] #map-pane { display:none !important; }
       body[data-pane="map"] #feed-pane { display:none !important; }
       #feed-pane, #map-pane { height:auto !important; flex:1 1 0% !important; min-height:0; }
+      #feed-pane { margin:0 10px 10px; border-radius:var(--radius); }
+      #map-pane { margin:0 10px 10px; border-radius:var(--radius); overflow:hidden; border:1px solid var(--line); }
     }
-    @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+
+    /* Haber kartları: imleci takip eden ışık */
+    article[data-card] { position:relative; isolation:isolate; background:rgba(20,15,52,.72); border:1px solid var(--line); border-radius:20px; overflow:hidden; transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .3s; }
+    article[data-card]::before { content:''; position:absolute; inset:0; z-index:-1; opacity:0; transition:opacity .3s; background: radial-gradient(420px circle at var(--mx,50%) var(--my,50%), rgba(167,139,250,.18), transparent 45%); }
+    article[data-card]:hover { transform: translateY(-3px); border-color: rgba(167,139,250,.35); box-shadow: 0 24px 50px -28px rgba(108,90,230,.9); }
+    article[data-card]:hover::before { opacity:1; }
+    article[data-card].is-read { background:rgba(14,10,36,.6); border-color: rgba(52,211,153,.18); }
+    article[data-card] .vis { position:relative; }
+    .vis svg { display:block; width:100%; height:auto; }
+
+    /* Zihin haritası */
+    .node-circle { transition: r .5s cubic-bezier(.34,1.56,.64,1), stroke-width .3s ease; cursor:pointer; filter: drop-shadow(0 0 14px var(--glow, rgba(139,124,246,.6))); }
+    .node-item:hover .node-circle { stroke-width:4; }
+    .glow-circle { animation: breathe 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin:center; }
+    @keyframes breathe { 0%,100% { opacity:.35; transform:scale(1);} 50% { opacity:.12; transform:scale(1.12);} }
+    .synapse-pulse { stroke-dasharray: 3 26; animation: flow 2.4s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -58; } }
+
+    /* Modallar */
+    .modal-scrim { background: rgba(4,2,16,.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    .modal-card { background: linear-gradient(180deg, rgba(30,22,72,.96), rgba(14,10,38,.97)); border:1px solid var(--line-hi); box-shadow: 0 40px 120px -40px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.06); }
+    .modal-pop { animation: pop .35s cubic-bezier(.2,.9,.25,1.1); }
+    @keyframes pop { from { opacity:0; transform: translateY(18px) scale(.98);} to { opacity:1; transform:none;} }
+    .flex > .modal-card { animation: pop .35s cubic-bezier(.2,.9,.25,1.1); }
+    #read-progress { transform-origin:left; transform:scaleX(0); }
+    .reader-hero .vis svg { border-radius:0; }
+
+    /* Bilgi kartı çevirme */
+    .perspective-1000 { perspective:1200px; }
+    .transform-style-3d { transform-style:preserve-3d; transition:transform .7s cubic-bezier(.3,1.3,.5,1); }
+    .backface-hidden { backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+    .rotate-y-180 { transform:rotateY(180deg); }
+
+    /* Form öğeleri */
+    .field { width:100%; background:rgba(5,3,20,.55); border:1px solid var(--line-hi); border-radius:14px; padding:.6rem .8rem; color:var(--ink); font-size:.8rem; transition: border-color .2s, box-shadow .2s; }
+    .field:focus { outline:none; border-color: rgba(167,139,250,.7); box-shadow: 0 0 0 4px rgba(139,124,246,.15); }
+    select.field { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a92bf' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right .7rem center; background-size:14px; padding-right:2rem; }
+    select.field option { background:#140e36; }
+    .field::placeholder { color:var(--faint); }
+
+    /* Komut paleti */
+    #cmdk-list button[aria-selected="true"] { background: rgba(139,124,246,.2); border-color: rgba(167,139,250,.4); }
+    kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:10px; padding:2px 6px; border-radius:6px; border:1px solid var(--line-hi); background:rgba(255,255,255,.06); color:var(--dim); }
+
+    /* Yükleniyor ışıltısı */
+    .shimmer { background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.12), rgba(255,255,255,.04)); background-size:200% 100%; animation: shim 1.4s linear infinite; }
+    @keyframes shim { to { background-position: -200% 0; } }
+
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; animation:none !important; } }
   </style>
 </head>
-<body class="h-screen flex flex-col overflow-hidden" data-pane="feed">
+<body class="h-[100dvh] flex flex-col overflow-hidden" data-pane="feed">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-brain" viewBox="0 0 24 24"> <path d="M12 4.6a3 3 0 0 0-5.4-1.2A3.1 3.1 0 0 0 3.9 7.6a3.2 3.2 0 0 0-.8 5.3 3.6 3.6 0 0 0 3.5 5.4A3 3 0 0 0 12 19.6z" /> <path d="M12 4.6a3 3 0 0 1 5.4-1.2 3.1 3.1 0 0 1 2.7 4.2 3.2 3.2 0 0 1 .8 5.3 3.6 3.6 0 0 1-3.5 5.4 3 3 0 0 1-5.4 1.3" /> <path d="M7.6 9.2c1 .5 2.4.3 3-.8M16.4 9.2c-1 .5-2.4.3-3-.8M7.2 14c1.1-.3 2.1.3 2.4 1.4M16.8 14c-1.1-.3-2.1.3-2.4 1.4" /> </symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13.2 2.5 4.6 13.2h6.6l-1.1 8.3 8.7-10.8h-6.7z" /></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5.2" /><circle cx="12" cy="12" r="1.5" /></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2.5 12.5h4l2.2-5.5 3.6 11 2.6-7.5 1.6 2h5" /></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.3A8.2 8.2 0 0 1 9.7 4a8.3 8.3 0 1 0 10.3 10.3z" /></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"> <rect x="6" y="6" width="12" height="12" rx="2.2" /><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1" /> <path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5" /> </symbol>
+<symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 2.8h12M6 21.2h12" /><path d="M7.5 2.8c0 4.4 4.5 5.6 4.5 9.2s-4.5 4.8-4.5 9.2M16.5 2.8c0 4.4-4.5 5.6-4.5 9.2s4.5 4.8 4.5 9.2" /><path d="M9.6 18.6 12 16.4l2.4 2.2" /></symbol>
+<symbol id="i-dna" viewBox="0 0 24 24"> <path d="M7 2.5c0 5 10 6 10 9.5S7 16.5 7 21.5M17 2.5c0 5-10 6-10 9.5s10 4.5 10 9.5" /> <path d="M8.6 6h6.8M9.6 9.2h4.8M9.6 14.8h4.8M8.6 18h6.8" /> </symbol>
+<symbol id="i-hospital" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="M12 7.8v8.4M7.8 12h8.4" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"> <path d="M12 3a9 9 0 1 0 0 18c1.3 0 1.9-.9 1.9-1.9 0-1.4-1.2-1.7-1.2-3 0-1 .8-1.7 1.8-1.7h2.2A4.3 4.3 0 0 0 21 10.1C21 6.1 17 3 12 3z" /> <circle cx="7.6" cy="11.4" r="1.2" /><circle cx="10" cy="7.3" r="1.2" /><circle cx="14.8" cy="7.3" r="1.2" /> </symbol>
+<symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="7" width="13.5" height="13.5" rx="2.5" /><path d="M7.5 3.5h10.5A2.5 2.5 0 0 1 20.5 6v10.5" /></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 11.5A8.5 8.5 0 0 0 5.2 6.8L3.5 8.6" /><path d="M3.5 3.8v4.8h4.8" /><path d="M3.5 12.5a8.5 8.5 0 0 0 15.3 4.7l1.7-1.8" /><path d="M20.5 20.2v-4.8h-4.8" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"> <circle cx="12" cy="12" r="3" /> <path d="M19.4 14.6a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0 1.2 2.8h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5.6z" /> </symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m20.5 20.5-4.8-4.8" /></symbol>
+<symbol id="i-news" viewBox="0 0 24 24"><rect x="3" y="4" width="15" height="16" rx="2.2" /><path d="M18 8h1.8A1.7 1.7 0 0 1 21.5 9.7V18a2 2 0 0 1-4 0M6.5 8h8M6.5 12h8M6.5 16h5" /></symbol>
+<symbol id="i-network" viewBox="0 0 24 24"> <circle cx="5.5" cy="6" r="2.2" /><circle cx="18.5" cy="5" r="2.2" /><circle cx="12" cy="12.5" r="2.6" /><circle cx="5" cy="18.5" r="2.2" /><circle cx="18.8" cy="18.5" r="2.2" /> <path d="m7.4 7.3 2.6 3.2M16.8 6.5l-3 3.9M7 17.4l2.8-3.2M14.2 14.2l2.9 2.8" /> </symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" /></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+<symbol id="i-chevronLeft" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5" /></symbol>
+<symbol id="i-chevronRight" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" /></symbol>
+<symbol id="i-chevronDown" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9" /></symbol>
+<symbol id="i-chevronsDown" viewBox="0 0 24 24"><path d="m6.5 5.5 5.5 5.5 5.5-5.5M6.5 12.5l5.5 5.5 5.5-5.5" /></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9" /><path d="M12 12.5C12 8.4 9 5.8 4 6c0 4.4 3 6.8 8 6.5z" /><path d="M12 10.5c0-3.6 2.7-6 7.6-6 .3 4.4-2.6 6.7-7.6 6.4z" /></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.2A1.7 1.7 0 0 1 4.7 3.5H10a2 2 0 0 1 2 2v15a1.5 1.5 0 0 0-1.5-1.5H4.7A1.7 1.7 0 0 1 3 17.3z" /><path d="M21 5.2a1.7 1.7 0 0 0-1.7-1.7H14a2 2 0 0 0-2 2v15a1.5 1.5 0 0 1 1.5-1.5h5.8a1.7 1.7 0 0 0 1.7-1.7z" /></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M15.5 3.5 20.5 8.5l-3 1.2-3.9 3.9.7 4.2-1.5 1.5-4-4-4.6 4.6M9.2 15.4 5 11.2l1.5-1.5 4.2.7 3.9-3.9z" /></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21.2h4" /><path d="M12 2.8a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.2.9 2V17h6v-.5c0-.8.3-1.5.9-2A6.5 6.5 0 0 0 12 2.8z" /></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M14.5 3H6.2A2.2 2.2 0 0 0 4 5.2v13.6A2.2 2.2 0 0 0 6.2 21h11.6a2.2 2.2 0 0 0 2.2-2.2V8.5z" /><path d="M14 3v5.8h6M8 13h8M8 17h5" /></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5" /><path d="m10.7 12.3 9.8-9.8M17.5 5.5l2.5 2.5M14.8 8.2l2 2" /></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z" /></symbol>
+<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M10 3.5 11.6 8.4 16.5 10 11.6 11.6 10 16.5 8.4 11.6 3.5 10 8.4 8.4z" /><path d="M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8zM18 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" /></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.5 3.5h9v5a4.5 4.5 0 0 1-9 0z" /><path d="M7.5 5.5H4.2a3 3 0 0 0 3.5 4.4M16.5 5.5h3.3a3 3 0 0 1-3.5 4.4M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z" /></symbol>
+<symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /><circle cx="12" cy="12" r="1.6" /></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4.5 7.2h3l1.6-2.4h5.8l1.6 2.4h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" /><circle cx="12" cy="13.2" r="3.8" /></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v12M6.8 10.5 12 15.7l5.2-5.2" /><path d="M4 17v1.8A1.7 1.7 0 0 0 5.7 20.5h12.6a1.7 1.7 0 0 0 1.7-1.7V17" /></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4.5" rx="1.3" /><path d="M4.8 8.5V18a2 2 0 0 0 2 2h10.4a2 2 0 0 0 2-2V8.5M10 12.5h4" /></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6.5h16M9.5 6.5V4.3A1 1 0 0 1 10.5 3.3h3a1 1 0 0 1 1 1v2.2" /><path d="M6 6.5l.9 12.6A2 2 0 0 0 8.9 21h6.2a2 2 0 0 0 2-1.9L18 6.5M10 10.5v6.5M14 10.5v6.5" /></symbol>
+<symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16.5 3.5h4v4M20.5 3.5 4 20M20.5 16.5v4h-4M14.8 14.8l5.7 5.7M4 4l5 5" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 4.8 4.8L19.5 7" /></symbol>
+<symbol id="i-checkCircle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m8 12.3 2.8 2.8L16.2 9.6" /></symbol>
+<symbol id="i-retry" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M15.5 9.2A4.4 4.4 0 1 0 16.3 13M16 6.8v2.9h-2.9" /></symbol>
+<symbol id="i-thinking" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.4 9.4a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.3-2.6 3.8" /><circle cx="12" cy="16.9" r=".5" /></symbol>
+<symbol id="i-coaster" viewBox="0 0 24 24"><path d="M2.5 18.5c3-.1 3.6-12 7-12s2.6 9 5.2 9 2.6-6.5 6.8-6.5M2.5 21h19M6 21v-6M10 21V9M15 21v-5M19 21v-9" /></symbol>
+<symbol id="i-spiral" viewBox="0 0 24 24"><path d="M12.3 12.2a1 1 0 0 1-1.6-1.2 2.6 2.6 0 0 1 4.1 2.4 4.3 4.3 0 0 1-6.8 2.7A5.9 5.9 0 0 1 9.5 6a7.6 7.6 0 0 1 10.2 7.8 9 9 0 0 1-9.4 7.6" /></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.2 12S5.8 5 12 5s9.8 7 9.8 7-3.6 7-9.8 7-9.8-7-9.8-7z" /><circle cx="12" cy="12" r="3.2" /></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12c1.6 0 1.6-5 3.2-5s1.6 10 3.2 10 1.6-12 3.2-12 1.6 14 3.2 14 1.6-10 3.2-10S19.6 12 22 12" /></symbol>
+<symbol id="i-spike" viewBox="0 0 24 24"><path d="M2.5 16h3l1.5-9 2 13 2-7h2l1.7-9.5L16.8 16H21.5" /></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 7.5 0 0 1-12.2 6.8L3.5 20l1.4-4.1A7.2 7.2 0 0 1 3.5 11.5a8.5 7.5 0 0 1 17 0z" /><path d="M8 10h8M8 13.3h5" /></symbol>
+<symbol id="i-flower" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6" /><path d="M12 9.4c-1.6-1.8-1.6-4.6 0-6.2 1.6 1.6 1.6 4.4 0 6.2zM12 14.6c1.6 1.8 1.6 4.6 0 6.2-1.6-1.6-1.6-4.4 0-6.2zM9.4 12c-1.8 1.6-4.6 1.6-6.2 0 1.6-1.6 4.4-1.6 6.2 0zM14.6 12c1.8-1.6 4.6-1.6 6.2 0-1.6 1.6-4.4 1.6-6.2 0z" /></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M13.5 4h6.5v6.5M20 4l-9 9" /><path d="M18 14v4.3a1.7 1.7 0 0 1-1.7 1.7H5.7A1.7 1.7 0 0 1 4 18.3V7.7A1.7 1.7 0 0 1 5.7 6H10" /></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M15.8 4.2a2.2 2.2 0 0 1 3.1 3.1L8.5 17.7 4 19l1.3-4.5z" /><path d="m13.8 6.2 3.1 3.1" /></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 4.8-9 4.8-9-4.8z" /><path d="m3 12 9 4.8 9-4.8M3 16.2 12 21l9-4.8" /></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.8a4.2 4.2 0 0 0 6.2.4l2.6-2.6a4.2 4.2 0 0 0-6-6l-1.4 1.5" /><path d="M14 10.2a4.2 4.2 0 0 0-6.2-.4l-2.6 2.6a4.2 4.2 0 0 0 6 6l1.4-1.5" /></symbol>
+<symbol id="i-eyeOff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A9.7 9.7 0 0 1 12 5c6.2 0 9.8 7 9.8 7a16 16 0 0 1-2.7 3.5M6.3 6.4A15.8 15.8 0 0 0 2.2 12S5.8 19 12 19a9.4 9.4 0 0 0 4.5-1.1" /><path d="M9.8 9.8a3.2 3.2 0 0 0 4.4 4.4" /></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5" /><path d="M6 5h12l2.5 8.5V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-4.5z" /></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></symbol>
+<symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" /></symbol>
+    <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z" /></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9.5v4M12 17h.01" /></symbol>
+    <symbol id="i-corner" viewBox="0 0 24 24"><path d="M5 4v7a4 4 0 0 0 4 4h10M15 11l4 4-4 4" /></symbol>
+  </svg>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="grain" aria-hidden="true"></div>
 
-  <!-- ÜST MENÜ -->
-  <header class="h-16 border-b border-slate-800 bg-slate-900/90 backdrop-blur-md px-3 lg:px-6 flex items-center justify-between shrink-0 z-20 gap-2 overflow-x-auto">
-    <div class="flex items-center gap-3 shrink-0">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20"><span class="text-lg">🧠</span></div>
-      <div>
-        <span class="text-lg font-bold tracking-tight text-slate-50 brand-font">NöroZihin</span>
-        <span class="hidden sm:inline text-[10px] ml-1.5 px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-semibold">v3.2 Türkçe Haber</span>
+  <!-- ÜST BAR -->
+  <header id="app-header" class="glass rounded-[22px] mx-2.5 mt-2.5 lg:m-0 h-[58px] px-2.5 lg:px-3 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-3 shrink-0 min-w-0">
+      <div class="logo"><svg class="ic text-white" style="width:22px;height:22px"><use href="#i-brain"/></svg></div>
+      <div class="min-w-0 leading-tight">
+        <div class="text-[17px] font-bold brand-font text-white">NöroZihin</div>
+        <div class="hidden sm:block text-[10.5px] text-[var(--mute)]">Sinirbilim haberleri · <span class="font-serif italic text-[12px] text-grad">okudukça büyüyen zihin</span></div>
       </div>
     </div>
 
-    <div class="hidden xl:flex items-center gap-3 text-xs bg-slate-800/70 px-3.5 py-1.5 rounded-lg border border-slate-700/60 shrink-0">
-      <div>Okunan: <strong id="stat-articles" class="text-indigo-400">0</strong></div>
-      <div class="h-3 w-px bg-slate-700"></div>
-      <div>Balon: <strong id="stat-nodes" class="text-emerald-400">0</strong></div>
-      <div class="h-3 w-px bg-slate-700"></div>
-      <div>Sinaps: <strong id="stat-links" class="text-purple-400">0</strong></div>
-      <div class="h-3 w-px bg-slate-700"></div>
-      <div>Not/Kart: <strong id="stat-notes" class="text-amber-400">0</strong></div>
+    <button onclick="openCmdk()" class="hidden md:flex flex-1 max-w-md mx-3 items-center gap-2.5 h-10 px-3.5 rounded-2xl bg-black/25 border border-white/10 hover:border-violet-400/40 text-left text-[13px] text-[var(--faint)]" aria-label="Hızlı arama ve komutlar">
+      <svg class="ic"><use href="#i-search"/></svg><span class="flex-1 truncate">Haber, kavram ya da komut ara…</span><kbd>⌘K</kbd>
+    </button>
+
+    <div class="hidden 2xl:flex items-center gap-1.5 text-[11px] shrink-0">
+      <div class="chip px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10" title="Okunan haber"><svg class="ic text-violet-300"><use href="#i-news"/></svg><strong id="stat-articles" class="text-violet-200">0</strong><span class="text-[var(--mute)]">okunan</span></div>
+      <div class="chip px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10" title="Balon"><svg class="ic text-emerald-300"><use href="#i-brain"/></svg><strong id="stat-nodes" class="text-emerald-200">0</strong><span class="text-[var(--mute)]">balon</span></div>
+      <div class="chip px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10" title="Sinaps"><svg class="ic text-fuchsia-300"><use href="#i-link"/></svg><strong id="stat-links" class="text-fuchsia-200">0</strong><span class="text-[var(--mute)]">sinaps</span></div>
+      <div class="chip px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10" title="Not ve kart"><svg class="ic text-amber-300"><use href="#i-cards"/></svg><strong id="stat-notes" class="text-amber-200">0</strong><span class="text-[var(--mute)]">kart</span></div>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0">
-      <button onclick="openAddNodeModal()" class="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-3 py-2 rounded-lg font-medium transition">➕ <span class="hidden md:inline">Kavram Ekle</span></button>
-      <button onclick="openVisualStudio()" class="text-xs bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white px-3 py-2 rounded-lg font-medium transition shadow-md shadow-fuchsia-600/20">🎨 <span class="hidden md:inline">Görsel Stüdyo</span></button>
-      <button onclick="openFlashcardsModal()" class="relative text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-3 py-2 rounded-lg font-medium transition">🗂️ <span class="hidden md:inline">Bilgi Kartlarım</span><span id="due-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-fuchsia-600 text-white text-[10px] font-bold leading-[18px] text-center"></span></button>
-      <button onclick="requestUpdate('new')" id="refresh-btn" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-lg font-medium transition">🔄 <span class="hidden sm:inline">Yeni haberleri getir</span></button>
-      <button onclick="openSettings()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-2 rounded-lg border border-slate-700 transition" title="Ayarlar ve yedek" aria-label="Ayarlar ve yedek">⚙️</button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="openCmdk()" class="md:hidden w-10 h-10 rounded-xl bg-white/5 border border-white/10 grid place-items-center" aria-label="Ara"><svg class="ic"><use href="#i-search"/></svg></button>
+      <button onclick="openAddNodeModal()" class="max-sm:!hidden w-10 h-10 xl:w-auto xl:px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 text-xs font-semibold chip justify-center" aria-label="Kavram ekle"><svg class="ic"><use href="#i-plus"/></svg><span class="hidden xl:inline">Kavram</span></button>
+      <button onclick="openVisualStudio()" class="max-sm:!hidden w-10 h-10 xl:w-auto xl:px-3 rounded-xl btn-studio text-white text-xs font-semibold chip justify-center" aria-label="Görsel stüdyo"><svg class="ic"><use href="#i-palette"/></svg><span class="hidden xl:inline">Stüdyo</span></button>
+      <button onclick="openFlashcardsModal()" class="relative w-10 h-10 xl:w-auto xl:px-3 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 text-xs font-semibold chip justify-center" aria-label="Bilgi kartlarım"><svg class="ic"><use href="#i-cards"/></svg><span class="hidden xl:inline">Kartlar</span><span id="due-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-pink-500 text-white text-[10px] font-bold leading-[18px] text-center ring-2 ring-[#0e0a2b]"></span></button>
+      <button onclick="requestUpdate('new')" id="refresh-btn" class="w-10 h-10 xl:w-auto xl:px-3 rounded-xl btn-grad text-white text-xs font-semibold chip justify-center" aria-label="Yeni haberleri getir"><svg class="ic"><use href="#i-refresh"/></svg><span class="hidden xl:inline">Yeni haberler</span></button>
+      <button onclick="openSettings()" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-[var(--dim)]" title="Ayarlar ve yedek" aria-label="Ayarlar ve yedek"><svg class="ic"><use href="#i-settings"/></svg></button>
     </div>
   </header>
 
-  <nav id="mobile-tabs" class="lg:hidden flex gap-1 p-1 mx-3 mt-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold shrink-0" role="tablist" aria-label="Görünüm">
-    <button id="tab-feed" role="tab" onclick="setPane('feed')" class="flex-1 py-1.5 rounded-lg">📰 Haberler</button>
-    <button id="tab-map" role="tab" onclick="setPane('map')" class="flex-1 py-1.5 rounded-lg">🧠 Zihin haritası <span id="tab-map-count" class="text-[10px] text-slate-400"></span></button>
+  <nav id="mobile-tabs" class="lg:hidden relative z-20 flex gap-1 p-1 mx-2.5 my-2 rounded-2xl glass text-xs font-semibold shrink-0" role="tablist" aria-label="Görünüm">
+    <button id="tab-feed" role="tab" onclick="setPane('feed')" class="flex-1 py-2 rounded-xl chip justify-center"><svg class="ic"><use href="#i-news"/></svg> Haberler</button>
+    <button id="tab-map" role="tab" onclick="setPane('map')" class="flex-1 py-2 rounded-xl chip justify-center"><svg class="ic"><use href="#i-network"/></svg> Zihin haritası <span id="tab-map-count" class="text-[10px] opacity-70"></span></button>
   </nav>
 
-  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative z-10">
 
-    <!-- SOL: HABER AKIŞI -->
-    <aside id="feed-pane" class="w-full lg:w-[460px] xl:w-[500px] border-r border-slate-800 bg-slate-900/40 flex flex-col h-1/2 lg:h-full shrink-0 z-10">
-      <div class="p-3.5 border-b border-slate-800/80 space-y-2.5">
+    <!-- HABER AKIŞI (masaüstünde yüzen panel) -->
+    <aside id="feed-pane" class="glass w-full flex flex-col h-1/2 lg:h-full shrink-0 overflow-hidden">
+      <div class="p-3.5 space-y-2.5 border-b border-white/10">
+        <div class="flex items-end justify-between px-0.5">
+          <div>
+            <div class="text-[10px] uppercase tracking-[.18em] text-[var(--faint)] font-semibold">Akış</div>
+            <h2 class="text-lg font-bold text-white leading-tight">Bugün beyinde neler oluyor?</h2>
+          </div>
+        </div>
         <div class="flex gap-1.5">
           <div class="relative flex-1">
-            <input id="search-input" type="text" oninput="onSearchInput()" onkeydown="if(event.key==='Enter') searchLiveTopic()" placeholder="Ara: uyku, Alzheimer, yapay zeka, dopamin..." class="w-full bg-slate-950/90 border border-slate-700/80 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
-            <span class="absolute left-2.5 top-1.5 text-slate-500 text-xs">🔍</span>
+            <svg class="ic absolute left-3 top-1/2 -translate-y-1/2 text-[var(--faint)]"><use href="#i-search"/></svg>
+            <input id="search-input" type="text" oninput="onSearchInput()" onkeydown="if(event.key==='Enter') searchLiveTopic()" placeholder="Ara: uyku, Alzheimer, yapay zeka, dopamin..." class="field !pl-9 !py-2" />
           </div>
-          <button onclick="searchLiveTopic()" class="px-3 py-1.5 bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 hover:text-white border border-indigo-500/40 rounded-lg text-xs font-medium transition shrink-0">Sitede ara</button>
+          <button onclick="searchLiveTopic()" class="px-3 rounded-[14px] bg-violet-500/15 hover:bg-violet-500/30 text-violet-200 border border-violet-400/30 text-xs font-semibold shrink-0 chip"><svg class="ic"><use href="#i-globe"/></svg>Sitede ara</button>
         </div>
         <div id="filter-chips" class="flex gap-1.5 overflow-x-auto pb-1 text-xs"></div>
-        <div class="flex items-start gap-2 flex-wrap">
-          <select id="view-filter" onchange="onViewChange()" aria-label="Görünüm" class="shrink-0 bg-slate-950 border border-slate-700 rounded-md px-1.5 py-0.5 text-[11px] text-slate-200">
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="view-filter" onchange="onViewChange()" aria-label="Görünüm" class="field !w-auto !py-1.5 !text-[11px] !rounded-xl">
             <option value="ALL">Tüm haberler</option>
             <option value="UNREAD">Okunmamışlar</option>
-            <option value="SAVED">⭐ Kaydettiklerim</option>
+            <option value="SAVED">Kaydettiklerim</option>
           </select>
-          <select id="year-filter" onchange="onYearChange()" aria-label="Yıla göre süz" class="hidden shrink-0 bg-slate-950 border border-slate-700 rounded-md px-1.5 py-0.5 text-[11px] text-slate-200"></select>
-          <div id="update-status" role="status" aria-live="polite" class="text-[11px] text-slate-400 leading-snug"></div>
+          <select id="year-filter" onchange="onYearChange()" aria-label="Yıla göre süz" class="hidden field !w-auto !py-1.5 !text-[11px] !rounded-xl"></select>
         </div>
+        <div id="update-status" role="status" aria-live="polite" class="text-[11px] text-[var(--mute)] leading-snug"></div>
       </div>
-      <div id="articles-container" class="flex-1 overflow-y-auto p-3.5 space-y-3"></div>
+      <div id="articles-container" class="flex-1 overflow-y-auto p-3.5 space-y-3.5"></div>
     </aside>
 
-    <!-- SAĞ: ZİHİN HARİTASI -->
-    <main id="map-pane" class="flex-1 relative map-bg h-1/2 lg:h-full overflow-hidden flex flex-col">
-      <div class="absolute top-4 left-4 z-10 pointer-events-none max-w-[16rem] sm:max-w-sm">
-        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-800 p-3 rounded-xl shadow-xl">
-          <div class="flex items-center justify-between mb-1">
-            <h3 class="text-xs font-bold text-indigo-400">Nöral zihin haritan</h3>
-            <span class="text-[10px] text-slate-400">Balonlara tıkla</span>
+    <!-- ZİHİN HARİTASI (masaüstünde tam ekran sahne) -->
+    <main id="map-pane" class="flex-1 map-stage h-1/2 lg:h-full overflow-hidden flex flex-col">
+      <div id="map-legend" class="absolute top-3 left-3 z-10 pointer-events-none max-w-[17rem] sm:max-w-sm">
+        <div class="glass rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-1 gap-3">
+            <h3 class="text-xs font-bold text-violet-300 chip"><svg class="ic"><use href="#i-network"/></svg>Nöral zihin haritan</h3>
+            <span class="text-[10px] text-[var(--faint)]">Balonlara tıkla</span>
           </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed hidden sm:block">Her okuduğun haber ilgili kavram balonlarını büyütür. Balona tıklayınca notların, görselin ve o kavramı büyüten haberler açılır.</p>
-          <div class="mt-2 flex flex-wrap gap-2.5 text-[10px] text-slate-300 pt-2 border-t border-slate-800/80">
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Ana alan</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Beyin bölgesi</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Mekanizma</span>
+          <p class="text-[11px] text-[var(--mute)] leading-relaxed hidden sm:block">Her okuduğun haber ilgili kavram balonlarını büyütür. Balona tıklayınca notların, görselin ve o kavramı büyüten haberler açılır.</p>
+          <div class="mt-2 flex flex-wrap gap-3 text-[10px] text-[var(--dim)] pt-2 border-t border-white/10">
+            <span class="chip"><span class="w-2.5 h-2.5 rounded-full bg-[#8b7cf6] shadow-[0_0_8px_#8b7cf6]"></span> Ana alan</span>
+            <span class="chip"><span class="w-2.5 h-2.5 rounded-full bg-[#34d399] shadow-[0_0_8px_#34d399]"></span> Beyin bölgesi</span>
+            <span class="chip"><span class="w-2.5 h-2.5 rounded-full bg-[#fbbf24] shadow-[0_0_8px_#fbbf24]"></span> Mekanizma</span>
           </div>
         </div>
       </div>
-      <div class="absolute top-4 right-4 z-10 flex gap-2">
-        <button onclick="fitMap()" class="text-xs bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl shadow-lg transition" title="Tüm balonları ekrana sığdır">🎯 <span class="hidden sm:inline">Ortala</span></button>
-        <button onclick="exportMindMapAsPNG()" class="text-xs bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl shadow-lg transition">📸 <span class="hidden sm:inline">Haritayı PNG indir</span></button>
+      <div id="map-tools" class="absolute top-3 right-3 z-10 flex flex-col gap-2">
+        <button onclick="fitMap()" class="w-11 h-11 rounded-2xl glass grid place-items-center text-[var(--ink)] hover:border-violet-400/40" title="Tüm balonları ekrana sığdır" aria-label="Ortala"><svg class="ic"><use href="#i-crosshair"/></svg></button>
+        <button onclick="exportMindMapAsPNG()" class="w-11 h-11 rounded-2xl glass grid place-items-center text-[var(--ink)] hover:border-violet-400/40" title="Haritayı PNG indir" aria-label="Haritayı PNG indir"><svg class="ic"><use href="#i-camera"/></svg></button>
       </div>
-      <div id="empty-map-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+      <div id="empty-map-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none z-0 lg:pl-[calc(var(--dock)+28px)]">
         <div class="text-center max-w-md px-6">
-          <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-2xl">🧠</div>
-          <h3 class="text-base font-semibold text-slate-300 mb-1">Zihin haritan henüz boş</h3>
-          <p class="text-xs text-slate-500">Soldan bir haber aç; ilk balonlar burada belirecek.</p>
+          <div class="relative w-24 h-24 mx-auto mb-4">
+            <div class="absolute inset-0 rounded-full bg-violet-500/20 animate-ping"></div>
+            <div class="relative w-24 h-24 rounded-full bg-violet-500/10 border border-violet-400/30 grid place-items-center text-violet-200"><svg class="ic" style="width:40px;height:40px"><use href="#i-brain"/></svg></div>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-1">Zihin haritan henüz boş</h3>
+          <p class="text-sm text-[var(--mute)]">Bir haber aç; ilk <span class="font-serif italic text-[16px] text-grad">nöronların</span> burada yanacak.</p>
         </div>
       </div>
-      <svg id="mindmap-svg" class="w-full h-full flex-1"></svg>
+      <svg id="mindmap-svg" class="w-full h-full flex-1">
+        <defs>
+          <filter id="map-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+        </defs>
+      </svg>
 
-      <div id="node-drawer" class="hidden absolute top-0 right-0 h-full w-full sm:w-96 bg-slate-900/95 backdrop-blur-xl border-l border-slate-700/80 z-20 flex flex-col shadow-2xl">
-        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-          <div>
-            <span id="drawer-badge" class="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold">Seviye 1</span>
-            <h3 id="drawer-title" class="text-lg font-bold text-slate-50 mt-0.5"></h3>
+      <div id="node-drawer" class="hidden absolute top-0 right-0 h-full w-full sm:w-[400px] modal-card z-20 flex flex-col overflow-hidden modal-pop">
+        <div class="p-4 border-b border-white/10 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span id="drawer-badge" class="text-[10px] px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 font-semibold">Seviye 1</span>
+            <h3 id="drawer-title" class="text-xl font-bold text-white mt-1 truncate"></h3>
           </div>
-          <button onclick="closeNodeDrawer()" class="text-slate-400 hover:text-slate-50 bg-slate-800 p-1.5 rounded-lg" aria-label="Kapat">✕</button>
+          <button onclick="closeNodeDrawer()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-[var(--dim)]" aria-label="Kapat"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
         <div class="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
-          <p id="drawer-desc" class="text-slate-300 leading-relaxed bg-slate-800/50 p-3 rounded-xl border border-slate-700/50"></p>
+          <p id="drawer-desc" class="text-[var(--dim)] text-[13px] leading-relaxed bg-white/5 p-3.5 rounded-2xl border border-white/10"></p>
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-slate-300 text-[11px]">🎨 Kavram görseli</span>
-              <button onclick="openVisualStudioForCurrentNode()" class="text-fuchsia-400 hover:text-fuchsia-300 font-medium underline">Görsel üret</button>
+              <span class="font-bold text-pink-300 text-[11px] chip"><svg class="ic"><use href="#i-palette"/></svg>Kavram görseli</span>
+              <button onclick="openVisualStudioForCurrentNode()" class="text-pink-300 hover:text-pink-200 font-medium underline underline-offset-2">Görsel üret</button>
             </div>
-            <div id="drawer-image-box" class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950/60 flex items-center justify-center min-h-[120px]"></div>
+            <div id="drawer-image-box" class="rounded-2xl overflow-hidden border border-white/10 bg-black/30 flex items-center justify-center min-h-[120px]"></div>
           </div>
           <div class="space-y-2">
-            <span class="font-bold text-slate-300 text-[11px] block">📚 Bu balonu büyüten haberler</span>
+            <span class="font-bold text-violet-300 text-[11px] chip"><svg class="ic"><use href="#i-book"/></svg>Bu balonu büyüten haberler</span>
             <div id="drawer-articles-list" class="space-y-2"></div>
           </div>
           <div class="space-y-2">
-            <span class="font-bold text-slate-300 text-[11px] block">📝 Notlarım ve bilgi kartlarım</span>
+            <span class="font-bold text-amber-300 text-[11px] chip"><svg class="ic"><use href="#i-note"/></svg>Notlarım ve bilgi kartlarım</span>
             <div id="drawer-notes-list" class="space-y-2"></div>
-            <div class="pt-2 space-y-2 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
-              <textarea id="drawer-note-input" rows="2" placeholder="Bu kavramla ilgili notunu yaz..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"></textarea>
-              <button onclick="saveNoteFromDrawer()" class="w-full py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg transition">Notu kaydet</button>
+            <div class="pt-2 space-y-2 bg-black/25 p-3 rounded-2xl border border-white/10">
+              <textarea id="drawer-note-input" rows="2" placeholder="Bu kavramla ilgili notunu yaz..." class="field"></textarea>
+              <button onclick="saveNoteFromDrawer()" class="w-full py-2 btn-grad text-white font-semibold rounded-xl">Notu kaydet</button>
             </div>
           </div>
         </div>
@@ -178,105 +342,121 @@
     </main>
   </div>
 
+  <!-- KOMUT PALETİ (⌘K) -->
+  <div id="cmdk" class="fixed inset-0 modal-scrim z-[70] hidden items-start justify-center p-3 pt-[12vh]" onclick="if(event.target===this) closeCmdk()">
+    <div class="modal-card rounded-3xl w-full max-w-xl overflow-hidden">
+      <div class="flex items-center gap-3 px-4 h-14 border-b border-white/10">
+        <svg class="ic text-violet-300" style="width:20px;height:20px"><use href="#i-search"/></svg>
+        <input id="cmdk-input" type="text" autocomplete="off" placeholder="Haber, kavram ya da komut yaz…" class="flex-1 bg-transparent outline-none text-[15px] text-white placeholder:text-[var(--faint)]" oninput="renderCmdk()" onkeydown="cmdkKey(event)" />
+        <kbd>esc</kbd>
+      </div>
+      <div id="cmdk-list" class="max-h-[56vh] overflow-y-auto p-2 space-y-1" role="listbox"></div>
+      <div class="px-4 py-2.5 border-t border-white/10 flex items-center gap-3 text-[10.5px] text-[var(--faint)]">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> gez</span><span><kbd>↵</kbd> aç</span><span class="ml-auto">NöroZihin komut paleti</span>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: HABER OKUYUCU -->
-  <div id="reader-modal" class="fixed inset-0 bg-[#3b2f63]/30 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="p-5 border-b border-slate-800 flex items-start justify-between gap-4">
-        <div>
+  <div id="reader-modal" class="fixed inset-0 modal-scrim z-50 hidden items-center justify-center p-2 sm:p-4">
+    <div class="modal-card rounded-[26px] max-w-4xl w-full max-h-[94dvh] flex flex-col overflow-hidden relative">
+      <div class="absolute top-0 left-0 right-0 h-[3px] z-10 bg-white/5"><div id="read-progress" class="h-full bg-gradient-to-r from-violet-400 via-pink-400 to-teal-300"></div></div>
+      <div class="p-4 sm:p-5 border-b border-white/10 flex items-start justify-between gap-4">
+        <div class="min-w-0">
           <div id="modal-tags" class="flex flex-wrap gap-1.5 mb-2"></div>
-          <h2 id="modal-title" class="text-lg sm:text-xl font-bold text-slate-50 leading-snug"></h2>
+          <h2 id="modal-title" class="text-xl sm:text-2xl font-bold text-white leading-snug"></h2>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="modal-prev" onclick="stepArticle(-1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-lg leading-none disabled:opacity-40" aria-label="Önceki haber" title="Önceki haber (← tuşu)">‹</button>
-          <button id="modal-next" onclick="stepArticle(1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-lg leading-none disabled:opacity-40" aria-label="Sonraki haber" title="Sonraki haber (→ tuşu)">›</button>
-          <button id="modal-star" onclick="toggleSaved(activeArticleId)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-base leading-none" aria-label="Haberi kaydet" aria-pressed="false" title="Kaydet">☆</button>
-          <button onclick="closeReaderModal()" class="w-8 h-8 text-slate-400 hover:text-slate-50 rounded-lg bg-slate-800 hover:bg-slate-700" aria-label="Kapat">✕</button>
+          <button id="modal-prev" onclick="stepArticle(-1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-[var(--dim)]" aria-label="Önceki haber" title="Önceki haber (← tuşu)"><svg class="ic"><use href="#i-chevronLeft"/></svg></button>
+          <button id="modal-next" onclick="stepArticle(1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-[var(--dim)]" aria-label="Sonraki haber" title="Sonraki haber (→ tuşu)"><svg class="ic"><use href="#i-chevronRight"/></svg></button>
+          <button id="modal-star" onclick="toggleSaved(activeArticleId)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-amber-300" aria-label="Haberi kaydet" aria-pressed="false" title="Kaydet"><svg class="ic"><use href="#i-star"/></svg></button>
+          <button onclick="closeReaderModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-[var(--dim)]" aria-label="Kapat"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
       </div>
-      <div class="p-5 overflow-y-auto space-y-5 text-slate-300 text-sm leading-relaxed">
-        <div class="relative rounded-xl overflow-hidden border border-slate-800">
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-5 text-[var(--dim)] text-sm leading-relaxed" onscroll="onReaderScroll(this)">
+        <div class="reader-hero relative rounded-2xl overflow-hidden border border-white/10 shadow-[0_30px_60px_-30px_rgba(108,90,230,.8)]">
           <div id="modal-visual" class="vis"></div>
-          <div class="absolute top-2 right-2 flex gap-1.5">
-            <button onclick="rerollArticleVisual()" class="px-2.5 py-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-100 text-[11px] font-semibold border border-slate-700">🔁 Yeni varyasyon</button>
-            <button onclick="openVisualStudioFromArticle()" class="px-2.5 py-1.5 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-[11px] font-semibold">🎨 Stüdyoda düzenle</button>
+          <div class="absolute top-2.5 right-2.5 flex gap-1.5">
+            <button onclick="rerollArticleVisual()" class="px-3 py-1.5 rounded-xl glass text-white text-[11px] font-semibold chip"><svg class="ic"><use href="#i-shuffle"/></svg>Yeni varyasyon</button>
+            <button onclick="openVisualStudioFromArticle()" class="px-3 py-1.5 rounded-xl btn-studio text-white text-[11px] font-semibold chip"><svg class="ic"><use href="#i-palette"/></svg>Stüdyoda düzenle</button>
           </div>
         </div>
-        <div class="p-3.5 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-xs text-indigo-200 flex items-center gap-2.5">
-          <span class="text-xl">🌱</span><div id="modal-growth-text"></div>
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-violet-500/20 to-emerald-500/10 border border-violet-400/25 text-xs text-violet-100 flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-emerald-400/15 grid place-items-center text-emerald-300 shrink-0"><svg class="ic" style="width:20px;height:20px"><use href="#i-sprout"/></svg></span><div id="modal-growth-text" class="leading-relaxed"></div>
         </div>
         <div id="modal-body" class="space-y-4"></div>
-        <div id="modal-full" class="p-4 rounded-xl bg-slate-950/90 border border-indigo-500/30 space-y-3">
+        <div id="modal-full" class="p-4 rounded-2xl bg-black/25 border border-violet-400/25 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h4 class="text-xs font-bold text-indigo-400">📖 Makalenin tamamı</h4>
+            <h4 class="text-xs font-bold text-violet-300 chip"><svg class="ic"><use href="#i-book"/></svg>Makalenin tamamı</h4>
             <div class="flex flex-wrap gap-1.5">
-              <button id="full-btn" onclick="loadFullText()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Tam metni Türkçe oku</button>
-              <a id="full-gt-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">Google Çeviri ile sitede aç</a>
+              <button id="full-btn" onclick="loadFullText()" class="px-3 py-1.5 rounded-xl btn-grad text-white text-xs font-semibold">Tam metni Türkçe oku</button>
+              <a id="full-gt-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-[var(--dim)] text-xs font-semibold border border-white/10 chip"><svg class="ic"><use href="#i-external"/></svg>Google Çeviri ile sitede aç</a>
             </div>
           </div>
-          <p id="full-status" role="status" aria-live="polite" class="text-[11px] text-slate-400"></p>
-          <div id="full-text" class="space-y-3 text-sm text-slate-200 leading-relaxed"></div>
+          <p id="full-status" role="status" aria-live="polite" class="text-[11px] text-[var(--mute)]"></p>
+          <div id="full-text" class="space-y-3 text-[15px] text-[var(--dim)] leading-[1.75]"></div>
         </div>
-        <div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 space-y-3">
+        <div class="p-4 rounded-2xl bg-black/25 border border-amber-400/20 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h4 class="text-xs font-bold text-amber-400">📌 Bu haberden bilgi kartı çıkar</h4>
-            <button onclick="autoCardFromArticle()" class="px-3 py-1.5 bg-fuchsia-600/20 hover:bg-fuchsia-600/30 text-fuchsia-300 border border-fuchsia-500/30 text-xs font-semibold rounded-lg transition">⚡ Tek tıkla kart yap</button>
+            <h4 class="text-xs font-bold text-amber-300 chip"><svg class="ic"><use href="#i-pin"/></svg>Bu haberden bilgi kartı çıkar</h4>
+            <button onclick="autoCardFromArticle()" class="px-3 py-1.5 bg-pink-500/15 hover:bg-pink-500/25 text-pink-200 border border-pink-400/30 text-xs font-semibold rounded-xl chip"><svg class="ic"><use href="#i-zap"/></svg>Tek tıkla kart yap</button>
           </div>
-          <input id="article-card-front" type="text" placeholder="Ön yüz (soru). Boş bırakırsan haberin başlığı yazılır." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500" />
-          <textarea id="article-note-input" rows="2" placeholder="Arka yüz (cevap ya da notun). Örn: P2X7 reseptörü nöroinflamasyonu tetikliyor..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500"></textarea>
+          <input id="article-card-front" type="text" placeholder="Ön yüz (soru). Boş bırakırsan haberin başlığı yazılır." class="field" />
+          <textarea id="article-note-input" rows="2" placeholder="Arka yüz (cevap ya da notun). Örn: P2X7 reseptörü nöroinflamasyonu tetikliyor..." class="field"></textarea>
           <div class="flex justify-end">
-            <button onclick="saveNoteFromArticle()" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-lg transition">Kartı kaydet</button>
+            <button onclick="saveNoteFromArticle()" class="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-semibold rounded-xl chip"><svg class="ic"><use href="#i-cards"/></svg>Kartı kaydet</button>
           </div>
         </div>
-        <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-          <span>Kaynak: <strong>Neuroscience News</strong> · Türkçe çeviri ve özet</span>
-          <a id="modal-source-link" href="#" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 underline font-medium">Orijinal haberi aç</a>
+        <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mute)]">
+          <span>Kaynak: <strong class="text-[var(--dim)]">Neuroscience News</strong> · Türkçe çeviri ve özet</span>
+          <a id="modal-source-link" href="#" target="_blank" rel="noopener noreferrer" class="text-violet-300 hover:text-violet-200 underline underline-offset-2 font-medium chip">Orijinal haberi aç <svg class="ic"><use href="#i-external"/></svg></a>
         </div>
       </div>
     </div>
   </div>
 
   <!-- MODAL: GÖRSEL STÜDYO -->
-  <div id="visual-modal" class="fixed inset-0 bg-[#3b2f63]/30 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="text-xl">🎨</span>
+  <div id="visual-modal" class="fixed inset-0 modal-scrim z-50 hidden items-center justify-center p-2 sm:p-4">
+    <div class="modal-card rounded-[26px] max-w-5xl w-full max-h-[94dvh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl btn-studio grid place-items-center text-white"><svg class="ic" style="width:20px;height:20px"><use href="#i-palette"/></svg></span>
           <div>
-            <h2 class="text-base font-bold text-slate-50">Nöro-görsel stüdyosu</h2>
-            <p class="text-[11px] text-slate-400">Habere göre çizilen illüstrasyonu düzenle, balona kaydet veya indir</p>
+            <h2 class="text-lg font-bold text-white">Nöro-görsel stüdyosu</h2>
+            <p class="text-[11px] text-[var(--mute)]">Habere göre çizilen illüstrasyonu düzenle, balona kaydet veya indir</p>
           </div>
         </div>
-        <button onclick="closeVisualStudio()" class="text-slate-400 hover:text-slate-50 bg-slate-800 p-1.5 rounded-lg" aria-label="Kapat">✕</button>
+        <button onclick="closeVisualStudio()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-[var(--dim)]" aria-label="Kapat"><svg class="ic"><use href="#i-close"/></svg></button>
       </div>
       <div class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-5 gap-5">
-        <div class="md:col-span-2 space-y-4 text-xs">
-          <div><label for="vis-article-select" class="block font-semibold text-slate-300 mb-1">1. Hangi habere göre?</label>
-            <select id="vis-article-select" onchange="onStudioArticleChange()" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200"></select></div>
-          <div><label for="vis-theme" class="block font-semibold text-slate-300 mb-1">2. Sahne</label>
-            <select id="vis-theme" onchange="drawStudio()" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200"></select></div>
-          <div><label for="vis-style" class="block font-semibold text-slate-300 mb-1">3. Stil</label>
-            <select id="vis-style" onchange="drawStudio()" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200">
-              <option value="pastel">🌸 Pastel</option>
-              <option value="bio">🧬 Biyolüminesans</option>
-              <option value="book">📖 Ders kitabı</option>
-              <option value="neon">💻 Neon devre</option>
+        <div class="md:col-span-2 space-y-4 text-xs order-2 md:order-1">
+          <div><label for="vis-article-select" class="block font-semibold text-[var(--dim)] mb-1.5">1. Hangi habere göre?</label>
+            <select id="vis-article-select" onchange="onStudioArticleChange()" class="field"></select></div>
+          <div><label for="vis-theme" class="block font-semibold text-[var(--dim)] mb-1.5">2. Sahne</label>
+            <select id="vis-theme" onchange="drawStudio()" class="field"></select></div>
+          <div><label for="vis-style" class="block font-semibold text-[var(--dim)] mb-1.5">3. Stil</label>
+            <select id="vis-style" onchange="drawStudio()" class="field">
+              <option value="pastel">Pastel</option>
+              <option value="bio">Biyolüminesans</option>
+              <option value="book">Ders kitabı</option>
+              <option value="neon">Neon devre</option>
             </select></div>
-          <div><label for="vis-label" class="block font-semibold text-slate-300 mb-1">4. Görsel yazısı</label>
-            <input id="vis-label" oninput="drawStudio()" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200" /></div>
-          <div><label for="vis-node-select" class="block font-semibold text-slate-300 mb-1">5. Hangi balona kaydedilsin?</label>
-            <select id="vis-node-select" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200"></select></div>
+          <div><label for="vis-label" class="block font-semibold text-[var(--dim)] mb-1.5">4. Görsel yazısı</label>
+            <input id="vis-label" oninput="drawStudio()" class="field" /></div>
+          <div><label for="vis-node-select" class="block font-semibold text-[var(--dim)] mb-1.5">5. Hangi balona kaydedilsin?</label>
+            <select id="vis-node-select" class="field"></select></div>
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="studioSeed++; drawStudio()" class="py-2.5 px-3 bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-semibold rounded-xl shadow-md">🔁 Yeni varyasyon</button>
-            <button onclick="generateAIVisual()" class="py-2.5 px-3 bg-slate-800 text-fuchsia-300 border border-fuchsia-500/30 font-semibold rounded-xl">✨ AI görsel dene</button>
+            <button onclick="studioSeed++; drawStudio()" class="py-2.5 px-3 btn-studio text-white font-semibold rounded-xl chip justify-center"><svg class="ic"><use href="#i-shuffle"/></svg>Yeni varyasyon</button>
+            <button onclick="generateAIVisual()" class="py-2.5 px-3 bg-fuchsia-500/15 text-fuchsia-200 border border-fuchsia-400/30 font-semibold rounded-xl chip justify-center"><svg class="ic"><use href="#i-sparkles"/></svg>AI görsel dene</button>
           </div>
-          <p id="vis-ai-note" class="text-[11px] text-slate-500">“AI görsel dene” habere göre yapay zeka görseli ister. Servis erişilemezse çizilen görsel kullanılır.</p>
+          <p id="vis-ai-note" class="text-[11px] text-[var(--faint)]">“AI görsel dene” habere göre yapay zeka görseli ister. Servis erişilemezse çizilen görsel kullanılır.</p>
         </div>
-        <div class="md:col-span-3 flex flex-col bg-slate-950 border border-slate-800 rounded-xl p-4">
-          <div id="vis-preview" class="vis w-full rounded-lg overflow-hidden border border-slate-800"></div>
-          <img id="ai-preview-img" class="hidden w-full rounded-lg border border-slate-800 mt-3" alt="Yapay zeka görseli" />
+        <div class="md:col-span-3 flex flex-col order-1 md:order-2">
+          <div id="vis-preview" class="vis w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_30px_60px_-30px_rgba(226,85,154,.7)]"></div>
+          <img id="ai-preview-img" class="hidden w-full rounded-2xl border border-white/10 mt-3" alt="Yapay zeka görseli" />
           <div class="w-full flex gap-2 mt-4">
-            <button onclick="attachVisualToNode()" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition">📌 Balona ve habere kaydet</button>
-            <button onclick="downloadGeneratedVisual()" class="py-2 px-3 bg-slate-800 text-slate-200 text-xs font-semibold rounded-lg border border-slate-700">⬇️ PNG indir</button>
+            <button onclick="attachVisualToNode()" class="flex-1 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-semibold rounded-xl chip justify-center"><svg class="ic"><use href="#i-pin"/></svg>Balona ve habere kaydet</button>
+            <button onclick="downloadGeneratedVisual()" class="py-2.5 px-3.5 bg-white/5 hover:bg-white/10 text-[var(--dim)] text-xs font-semibold rounded-xl border border-white/10 chip"><svg class="ic"><use href="#i-download"/></svg>PNG indir</button>
           </div>
         </div>
       </div>
@@ -284,41 +464,44 @@
   </div>
 
   <!-- MODAL: KAVRAM EKLE -->
-  <div id="add-node-modal" class="fixed inset-0 bg-[#3b2f63]/30 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="text-base font-bold text-slate-50">➕ Kendi kavram balonunu ekle</h3>
-        <button onclick="closeAddNodeModal()" class="text-slate-400 hover:text-slate-50" aria-label="Kapat">✕</button>
+  <div id="add-node-modal" class="fixed inset-0 modal-scrim z-50 hidden items-center justify-center p-4">
+    <div class="modal-card rounded-[26px] max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 class="text-lg font-bold text-white chip"><span class="w-8 h-8 rounded-lg bg-emerald-400/15 grid place-items-center text-emerald-300"><svg class="ic"><use href="#i-plus"/></svg></span>Kendi kavram balonunu ekle</h3>
+        <button onclick="closeAddNodeModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-[var(--dim)]" aria-label="Kapat"><svg class="ic"><use href="#i-close"/></svg></button>
       </div>
       <div class="space-y-3 text-xs">
-        <div><label for="custom-node-name" class="block font-semibold text-slate-300 mb-1">Kavram adı</label>
-          <input id="custom-node-name" type="text" placeholder="Örn: GABA, Default Mode Ağı..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-slate-200 focus:outline-none focus:border-emerald-500" /></div>
-        <div><label for="custom-node-type" class="block font-semibold text-slate-300 mb-1">Kavram türü</label>
-          <select id="custom-node-type" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200">
-            <option value="hub|#8b7cf6">🟣 Ana alan</option>
-            <option value="child|#34d399">🟢 Beyin bölgesi</option>
-            <option value="child|#fbbf24">🟡 Mekanizma / süreç</option>
+        <div><label for="custom-node-name" class="block font-semibold text-[var(--dim)] mb-1.5">Kavram adı</label>
+          <input id="custom-node-name" type="text" placeholder="Örn: GABA, Default Mode Ağı..." class="field" /></div>
+        <div><label for="custom-node-type" class="block font-semibold text-[var(--dim)] mb-1.5">Kavram türü</label>
+          <select id="custom-node-type" class="field">
+            <option value="hub|#8b7cf6">● Ana alan (mor)</option>
+            <option value="child|#34d399">● Beyin bölgesi (yeşil)</option>
+            <option value="child|#fbbf24">● Mekanizma / süreç (sarı)</option>
           </select></div>
-        <div><label for="custom-node-parent" class="block font-semibold text-slate-300 mb-1">Bağlanacağı balon</label>
-          <select id="custom-node-parent" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200"></select></div>
-        <div><label for="custom-node-desc" class="block font-semibold text-slate-300 mb-1">Açıklama</label>
-          <textarea id="custom-node-desc" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200"></textarea></div>
-        <button onclick="createCustomNode()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition">Haritaya ekle</button>
+        <div><label for="custom-node-parent" class="block font-semibold text-[var(--dim)] mb-1.5">Bağlanacağı balon</label>
+          <select id="custom-node-parent" class="field"></select></div>
+        <div><label for="custom-node-desc" class="block font-semibold text-[var(--dim)] mb-1.5">Açıklama</label>
+          <textarea id="custom-node-desc" rows="2" class="field"></textarea></div>
+        <button onclick="createCustomNode()" class="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-semibold rounded-xl">Haritaya ekle</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: BİLGİ KARTLARI -->
-  <div id="flashcards-modal" class="fixed inset-0 bg-[#3b2f63]/30 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 class="text-base font-bold text-slate-50">🗂️ Bilgi kartlarım</h3><p id="fc-sub" class="text-[11px] text-slate-400"></p></div>
+  <div id="flashcards-modal" class="fixed inset-0 modal-scrim z-50 hidden items-center justify-center p-2 sm:p-4">
+    <div class="modal-card rounded-[26px] max-w-3xl w-full max-h-[92dvh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-pink-500 grid place-items-center text-white"><svg class="ic" style="width:20px;height:20px"><use href="#i-cards"/></svg></span>
+          <div><h3 class="text-lg font-bold text-white">Bilgi kartlarım</h3><p id="fc-sub" class="text-[11px] text-[var(--mute)]"></p></div>
+        </div>
         <div class="flex items-center gap-2">
-          <div class="flex p-1 rounded-lg bg-slate-800 text-xs font-semibold" role="tablist" aria-label="Kart görünümü">
-            <button id="fc-tab-study" role="tab" onclick="setFcTab('study')" class="px-3 py-1 rounded-md">Çalış</button>
-            <button id="fc-tab-all" role="tab" onclick="setFcTab('all')" class="px-3 py-1 rounded-md">Tüm kartlar</button>
+          <div class="flex p-1 rounded-xl bg-black/30 border border-white/10 text-xs font-semibold" role="tablist" aria-label="Kart görünümü">
+            <button id="fc-tab-study" role="tab" onclick="setFcTab('study')" class="px-3 py-1 rounded-lg">Çalış</button>
+            <button id="fc-tab-all" role="tab" onclick="setFcTab('all')" class="px-3 py-1 rounded-lg">Tüm kartlar</button>
           </div>
-          <button onclick="closeFlashcardsModal()" class="text-slate-400 hover:text-slate-50 bg-slate-800 p-1.5 rounded-lg" aria-label="Kapat">✕</button>
+          <button onclick="closeFlashcardsModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-[var(--dim)]" aria-label="Kapat"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
       </div>
       <div id="fc-body" class="p-5 overflow-y-auto flex-1"></div>
@@ -326,30 +509,31 @@
   </div>
 
   <!-- MODAL: AYARLAR VE YEDEK -->
-  <div id="settings-modal" class="fixed inset-0 bg-[#3b2f63]/30 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="text-base font-bold text-slate-50">⚙️ Ayarlar ve yedek</h3>
-        <button onclick="hideModal('settings-modal')" class="text-slate-400 hover:text-slate-50 bg-slate-800 p-1.5 rounded-lg" aria-label="Kapat">✕</button>
+  <div id="settings-modal" class="fixed inset-0 modal-scrim z-50 hidden items-center justify-center p-4">
+    <div class="modal-card rounded-[26px] max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 class="text-lg font-bold text-white chip"><span class="w-8 h-8 rounded-lg bg-white/10 grid place-items-center"><svg class="ic"><use href="#i-settings"/></svg></span>Ayarlar ve yedek</h3>
+        <button onclick="hideModal('settings-modal')" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 grid place-items-center text-[var(--dim)]" aria-label="Kapat"><svg class="ic"><use href="#i-close"/></svg></button>
       </div>
-      <p class="text-xs text-slate-400 leading-relaxed">Kartların, notların, haritan ve kaydettiğin haberler bu tarayıcıda saklanır. Başka bir tarayıcıya, bilgisayara ya da Claude'daki sayfaya geçerken yedek dosyasıyla taşıyabilirsin. Yüklenen yedek mevcut verilerinle birleştirilir; hiçbir şey silinmez.</p>
-      <div id="settings-summary" class="text-xs text-slate-300 bg-slate-800 rounded-lg p-3"></div>
+      <p class="text-xs text-[var(--mute)] leading-relaxed">Kartların, notların, haritan ve kaydettiğin haberler bu tarayıcıda saklanır. Başka bir tarayıcıya, bilgisayara ya da Claude'daki sayfaya geçerken yedek dosyasıyla taşıyabilirsin. Yüklenen yedek mevcut verilerinle birleştirilir; hiçbir şey silinmez.</p>
+      <div id="settings-summary" class="text-xs text-[var(--dim)] bg-black/25 border border-white/10 rounded-2xl p-3.5"></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold">
-        <button onclick="exportBackup()" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white">💾 Yedeği indir</button>
-        <button onclick="document.getElementById('backup-file').click()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">📂 Yedeği yükle</button>
+        <button onclick="exportBackup()" class="py-2.5 rounded-xl btn-grad text-white chip justify-center"><svg class="ic"><use href="#i-download"/></svg>Yedeği indir</button>
+        <button onclick="document.getElementById('backup-file').click()" class="py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-[var(--dim)] border border-white/10 chip justify-center"><svg class="ic"><use href="#i-folder"/></svg>Yedeği yükle</button>
         <input id="backup-file" type="file" accept="application/json,.json" class="hidden" onchange="importBackup(this)" />
       </div>
-      <div class="pt-3 border-t border-slate-800">
-        <button onclick="resetMindMap(this)" class="w-full py-2 rounded-xl bg-rose-100 hover:opacity-80 text-rose-600 text-xs font-semibold">🗑️ Haritayı ve okuma geçmişini sıfırla</button>
-        <p class="text-[11px] text-slate-500 mt-1.5">Kartların, notların ve kaydettiğin haberler silinmez.</p>
+      <div class="pt-3 border-t border-white/10">
+        <button onclick="resetMindMap(this)" class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-400/30 text-xs font-semibold">Haritayı ve okuma geçmişini sıfırla</button>
+        <p class="text-[11px] text-[var(--faint)] mt-1.5">Kartların, notların ve kaydettiğin haberler silinmez.</p>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-xl max-w-[90vw] text-center"></div>
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-[0_20px_40px_-15px_rgba(16,185,129,.8)] max-w-[90vw] text-center"></div>
 
   <script>
     /* ---------- Ayarlar ---------- */
+    const ic = (name, cls = '', style = '') => `<svg class="ic ${cls}"${style ? ` style="${style}"` : ''}><use href="#i-${name}"/></svg>`;
     const NN = 'https://neurosciencenews.com/';
     const TRIGGER_ID = 'trig_01JXKstWYLV6aG1yZsnKxfc8';      // Claude'daki "NöroZihin haber güncellemesi" görevi
     const CONTINUOUS_FROM = '2026-09-22';                    // Hazır arşivin kesintisiz başladığı gün
@@ -357,15 +541,15 @@
     /* ---------- Kavram sözlüğü ---------- */
     const NEURO_ONTOLOGY = {
       hubs: {
-        "Bellek": { color:"#8b7cf6", icon:"🧠", keywords:["memory","memories","recall","forgetting","amnesia","episodic"], desc:"Kodlama, pekiştirme ve hatırlama sistemleri." },
-        "Nöroplastisite": { color:"#f472b6", icon:"⚡", keywords:["plasticity","rewire","synapse","synaptic","learning","myelin","development"], desc:"Beynin deneyimle ve gelişimle kendini yeniden düzenleme kapasitesi." },
-        "Bilişsel Süreçler": { color:"#60a5fa", icon:"🎯", keywords:["cognition","cognitive","attention","decision","perception","language","speech","conscious","vision","hearing"], desc:"Dikkat, algı, dil, karar ve sosyal biliş." },
-        "Duygu ve Stres": { color:"#fb7185", icon:"💢", keywords:["stress","anxiety","depression","trauma","fear","emotion","panic","mental health","addiction","bipolar","mood","psychiatric"], desc:"Limbik tepkiler, stres ekseni, bağımlılık ve ruh sağlığı." },
-        "Uyku ve Ritim": { color:"#b197fc", icon:"🌙", keywords:["sleep","circadian","insomnia","dream","rem","nap"], desc:"Uyku mimarisi ve biyolojik ritimler." },
-        "Hesaplamalı Sinirbilim": { color:"#2dd4bf", icon:"💻", keywords:[" ai ","artificial intelligence","neural network","computational","spiking","machine learning","chatbot","algorithm","model"], desc:"Beynin matematiksel modelleri, haritalama ve yapay zeka ile kesişimi." },
-        "Nörodejenerasyon": { color:"#fb923c", icon:"🧓", keywords:["alzheimer","dementia","parkinson","neurodegenerat","aging","ageing"], desc:"Alzheimer, Parkinson ve yaşlanmayla ilişkili nöron kaybı." },
-        "Genetik ve Metabolizma": { color:"#7ed957", icon:"🧬", keywords:["gene","genetic","dna","mutation","metabolic","bmi","obesity","insulin","hormone"], desc:"Genlerin, hormonların ve vücut metabolizmasının beyne etkisi." },
-        "Klinik Nöroloji": { color:"#e879f9", icon:"🏥", keywords:["stroke","epilepsy","seizure","migraine","glaucoma","covid","clinical trial"], desc:"İnme, epilepsi, migren ve diğer nörolojik tablolar." }
+        "Bellek": { color:"#8b7cf6", icon:"brain", keywords:["memory","memories","recall","forgetting","amnesia","episodic"], desc:"Kodlama, pekiştirme ve hatırlama sistemleri." },
+        "Nöroplastisite": { color:"#f472b6", icon:"zap", keywords:["plasticity","rewire","synapse","synaptic","learning","myelin","development"], desc:"Beynin deneyimle ve gelişimle kendini yeniden düzenleme kapasitesi." },
+        "Bilişsel Süreçler": { color:"#60a5fa", icon:"target", keywords:["cognition","cognitive","attention","decision","perception","language","speech","conscious","vision","hearing"], desc:"Dikkat, algı, dil, karar ve sosyal biliş." },
+        "Duygu ve Stres": { color:"#fb7185", icon:"pulse", keywords:["stress","anxiety","depression","trauma","fear","emotion","panic","mental health","addiction","bipolar","mood","psychiatric"], desc:"Limbik tepkiler, stres ekseni, bağımlılık ve ruh sağlığı." },
+        "Uyku ve Ritim": { color:"#b197fc", icon:"moon", keywords:["sleep","circadian","insomnia","dream","rem","nap"], desc:"Uyku mimarisi ve biyolojik ritimler." },
+        "Hesaplamalı Sinirbilim": { color:"#2dd4bf", icon:"cpu", keywords:[" ai ","artificial intelligence","neural network","computational","spiking","machine learning","chatbot","algorithm","model"], desc:"Beynin matematiksel modelleri, haritalama ve yapay zeka ile kesişimi." },
+        "Nörodejenerasyon": { color:"#fb923c", icon:"hourglass", keywords:["alzheimer","dementia","parkinson","neurodegenerat","aging","ageing"], desc:"Alzheimer, Parkinson ve yaşlanmayla ilişkili nöron kaybı." },
+        "Genetik ve Metabolizma": { color:"#7ed957", icon:"dna", keywords:["gene","genetic","dna","mutation","metabolic","bmi","obesity","insulin","hormone"], desc:"Genlerin, hormonların ve vücut metabolizmasının beyne etkisi." },
+        "Klinik Nöroloji": { color:"#e879f9", icon:"hospital", keywords:["stroke","epilepsy","seizure","migraine","glaucoma","covid","clinical trial"], desc:"İnme, epilepsi, migren ve diğer nörolojik tablolar." }
       },
       children: {
         "Hipokampus": { parent:"Bellek", color:"#34d399", keywords:["hippocamp"], desc:"Epizodik bellek ve uzamsal navigasyon merkezi." },
@@ -733,7 +917,8 @@
     }
 
     /* ---------- Görsel üretici: habere göre sahne çizer ---------- */
-    const THEMES = { uyku:"🌙 Uyku ve ritim", genetik:"🧬 DNA sarmalı", beyin:"🧠 Beyin ve vurgulu bölge", ag:"🕸️ Nöron ağı", spike:"📈 Ateşleme deseni", yz:"🤖 Yapay zeka çipi", dalga:"〰️ Beyin ve ses dalgaları", zihin:"💭 Zihin ve dil", goz:"👁️ Göz ve illüzyon" };
+    const THEMES = { uyku:"Uyku ve ritim", genetik:"DNA sarmalı", beyin:"Beyin ve vurgulu bölge", ag:"Nöron ağı", spike:"Ateşleme deseni", yz:"Yapay zeka çipi", dalga:"Beyin ve ses dalgaları", zihin:"Zihin ve dil", goz:"Göz ve illüzyon" };
+    const DEFAULT_STYLE = 'bio';   // koyu tasarıma uyan varsayılan görsel stili (eski sürümde 'pastel')
     const STYLES = {
       pastel: { bg:'#fffdfd', line:'#a49cc9', text:'#2d2645', sub:'#7a6fb0', glow:true, light:true },
       bio:  { bg:'#050816', line:'#c7d2fe', text:'#f8fafc', sub:'#a5b4fc', glow:true },
@@ -856,7 +1041,7 @@
     function articleVisualSpec(art, override) {
       const saved = override || articleVisuals[art.id] || {};
       const hub = art.hubs[0], color = (NEURO_ONTOLOGY.hubs[hub] || {}).color || '#8b7cf6';
-      return { theme: saved.theme || art.theme || 'beyin', style: saved.style || 'pastel', seed: saved.seed ?? hashStr(art.id), color,
+      return { theme: saved.theme || art.theme || 'beyin', style: saved.style || DEFAULT_STYLE, seed: saved.seed ?? hashStr(art.id), color,
         label: saved.label ?? (art.kids[0] || hub), sub: `${art.sec} · ${hub}` };
     }
     const svgDataUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -867,13 +1052,14 @@
     }
 
     /* ---------- Haber akışı ---------- */
-    const FEATURED_KIDS = [['Bipolar Bozukluk', '🎢 Bipolar'], ['Şizofreni & Psikoz', '🌀 Psikoz']];   // Akışta ayrı düğmesi olan alt kavramlar
+    const FEATURED_KIDS = [['Bipolar Bozukluk', 'Bipolar', 'coaster'], ['Şizofreni & Psikoz', 'Psikoz', 'spiral']];   // Akışta ayrı düğmesi olan alt kavramlar
     function renderFilterChips() {
       const wrap = document.getElementById('filter-chips');
-      const chips = [['ALL', `Tümü (${articles.length})`]]
-        .concat(FEATURED_KIDS.map(([c, label]) => [c, `${label} (${articles.filter(a => a.kids.includes(c)).length})`]))
-        .concat(Object.entries(NEURO_ONTOLOGY.hubs).map(([h, d]) => [h, `${d.icon} ${h.split(' ')[0]} (${articles.filter(a => a.hubs.includes(h)).length})`]));
-      wrap.innerHTML = chips.map(([k, t]) => `<button onclick="filterArticles('${esc(k)}')" class="px-2.5 py-1 rounded-md shrink-0 ${currentFilter === k ? 'bg-indigo-600 text-white font-medium' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'}">${esc(t)}</button>`).join('');
+      const chips = [['ALL', 'Tümü', articles.length, 'layers', '#8b7cf6']]
+        .concat(FEATURED_KIDS.map(([c, label, icon]) => [c, label, articles.filter(a => a.kids.includes(c)).length, icon, '#fbbf24']))
+        .concat(Object.entries(NEURO_ONTOLOGY.hubs).map(([h, d]) => [h, h.split(' ')[0], articles.filter(a => a.hubs.includes(h)).length, d.icon, d.color]));
+      wrap.innerHTML = chips.map(([k, t, cnt, icon, col]) => { const on = currentFilter === k;
+        return `<button onclick="filterArticles('${esc(k)}')" class="chip px-2.5 py-1.5 rounded-xl shrink-0 border transition ${on ? 'text-white font-semibold' : 'bg-white/5 hover:bg-white/10 border-white/10 text-[var(--dim)]'}" style="${on ? `background:${col}33;border-color:${col}99;box-shadow:0 0 18px -6px ${col}` : ''}">${ic(icon, '', `color:${col}`)}${esc(t)}<span class="text-[10px] opacity-60">${cnt}</span></button>`; }).join('');
     }
     function filterArticles(topic) { currentFilter = topic; shownCount = PAGE; renderFilterChips(); renderArticles(); }
 
@@ -886,14 +1072,14 @@
         (currentView === 'ALL' || (currentView === 'UNREAD' ? !readSet.has(a.id) : savedSet.has(a.id))) &&
         (!q || searchKey(a).includes(q)));
       lastList = list;
-      const olderBtn = `<button onclick="requestUpdate('older')" class="older-btn w-full py-2.5 rounded-xl border border-dashed border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800/70">⏬ Daha eski haberleri getir</button>`;
+      const olderBtn = `<button onclick="requestUpdate('older')" class="older-btn w-full py-3 rounded-2xl border border-dashed border-white/15 text-xs font-semibold text-[var(--dim)] hover:bg-white/5 chip justify-center">${ic('chevronsDown')} Daha eski haberleri getir</button>`;
       if (!list.length) {
         lastVisible = [];
         container.innerHTML = currentView === 'SAVED' && !q
-          ? `<div class="text-center p-6 border border-slate-800 rounded-xl bg-slate-900/40 text-xs text-slate-400">Henüz kaydettiğin haber yok. Haber kartlarındaki ☆ işaretiyle kaydedebilirsin.</div>`
+          ? `<div class="text-center p-6 border border-white/10 rounded-2xl bg-white/5 text-xs text-[var(--mute)]">${ic('star', '', 'width:28px;height:28px;color:#fbbf24;display:block;margin:0 auto 8px')}Henüz kaydettiğin haber yok. Haber kartlarındaki yıldız işaretiyle kaydedebilirsin.</div>`
           : currentView === 'UNREAD' && !q
-          ? `<div class="text-center p-6 border border-slate-800 rounded-xl bg-slate-900/40 text-xs text-slate-400">🎉 Bu seçimdeki bütün haberleri okumuşsun.</div>` + olderBtn
-          : `<div class="text-center p-6 border border-slate-800 rounded-xl bg-slate-900/40 text-xs text-slate-400 space-y-2"><div>Bu aramaya uyan haber yok.</div><button onclick="searchLiveTopic()" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-medium">🌐 Neuroscience News'te ara</button></div>` + olderBtn;
+          ? `<div class="text-center p-6 border border-white/10 rounded-2xl bg-white/5 text-xs text-[var(--mute)]">${ic('trophy', '', 'width:28px;height:28px;color:#fbbf24;display:block;margin:0 auto 8px')}Bu seçimdeki bütün haberleri okumuşsun.</div>` + olderBtn
+          : `<div class="text-center p-6 border border-white/10 rounded-2xl bg-white/5 text-xs text-[var(--mute)] space-y-2"><div>Bu aramaya uyan haber yok.</div><button onclick="searchLiveTopic()" class="px-3 py-1.5 btn-grad text-white rounded-xl font-medium chip">${ic('globe')} Neuroscience News'te ara</button></div>` + olderBtn;
         return;
       }
       const shown = list.slice(0, shownCount);
@@ -901,19 +1087,19 @@
       const more = list.length - shown.length;
       container.innerHTML = shown.map(art => {
         const isRead = readSet.has(art.id), isSaved = savedSet.has(art.id);
-        const badges = [...art.hubs.map(h => `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">${esc((NEURO_ONTOLOGY.hubs[h] || {}).icon || '🧠')} ${esc(h)}</span>`),
-          ...art.kids.map(c => `<span class="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">↳ ${esc(c)}</span>`)].join('');
+        const badges = [...art.hubs.map(h => `<span class="px-2 py-0.5 rounded text-[10px] font-semibold border chip" style="color:${(NEURO_ONTOLOGY.hubs[h] || {}).color || '#a78bfa'};background:${(NEURO_ONTOLOGY.hubs[h] || {}).color || '#8b7cf6'}1f;border-color:${(NEURO_ONTOLOGY.hubs[h] || {}).color || '#8b7cf6'}55">${ic((NEURO_ONTOLOGY.hubs[h] || {}).icon || 'brain')} ${esc(h)}</span>`),
+          ...art.kids.map(c => `<span class="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-400/25 chip">${ic('corner')} ${esc(c)}</span>`)].join('');
         return `<article data-card="${esc(art.id)}" class="${isRead ? 'is-read ' : ''}rounded-xl border overflow-hidden transition ${isRead ? 'bg-slate-900/40 border-slate-800/80' : 'bg-slate-800/40 hover:bg-slate-800/70 border-slate-700/70'}">
           <button onclick="readArticle('${esc(art.id)}')" class="vis block w-full" aria-label="Haberi aç">${makeVisual(articleVisualSpec(art))}</button>
           <div class="p-4">
-            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1"><span>${esc(fmtDate(art.d))}${art.d ? ' · ' : ''}${esc(art.sec)}${art.fresh ? ' · <span class="text-sky-300">yeni eklendi</span>' : ''}${art.arch && !art.tr ? '<span class="c-en text-amber-300"> · İngilizce</span>' : ''}</span><span class="flex items-center gap-2 shrink-0">${isRead ? '<span class="text-emerald-400 font-semibold">✓ Haritada</span>' : ''}<button onclick="toggleSaved('${esc(art.id)}')" class="text-base leading-none px-1 rounded hover:bg-slate-800" aria-label="${isSaved ? 'Kayıttan çıkar' : 'Haberi kaydet'}" aria-pressed="${isSaved}" title="${isSaved ? 'Kayıttan çıkar' : 'Kaydet'}">${isSaved ? '⭐' : '☆'}</button></span></div>
-            <h3 class="c-title text-sm font-bold text-slate-50 leading-snug mb-1.5">${esc(tTitle(art))}</h3>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1"><span>${esc(fmtDate(art.d))}${art.d ? ' · ' : ''}${esc(art.sec)}${art.fresh ? ' · <span class="text-sky-300">yeni eklendi</span>' : ''}${art.arch && !art.tr ? '<span class="c-en text-amber-300"> · İngilizce</span>' : ''}</span><span class="flex items-center gap-2 shrink-0">${isRead ? `<span class="text-emerald-300 font-semibold chip">${ic('checkCircle')} Haritada</span>` : ''}<button onclick="toggleSaved('${esc(art.id)}')" class="w-8 h-8 grid place-items-center rounded-xl hover:bg-white/10 ${isSaved ? 'text-amber-300' : 'text-[var(--mute)]'}" aria-label="${isSaved ? 'Kayıttan çıkar' : 'Haberi kaydet'}" aria-pressed="${isSaved}" title="${isSaved ? 'Kayıttan çıkar' : 'Kaydet'}">${ic('star', isSaved ? 'ic-fill' : '')}</button></span></div>
+            <h3 class="c-title text-[15px] font-bold text-white leading-snug mb-1.5">${esc(tTitle(art))}</h3>
             <p class="c-k text-xs text-slate-400 line-clamp-2 mb-2.5 leading-relaxed">${esc(tK(art))}</p>
             <div class="flex flex-wrap gap-1 mb-3">${badges}</div>
-            <button onclick="readArticle('${esc(art.id)}')" class="w-full py-2 px-3 rounded-lg text-xs font-semibold transition ${isRead ? 'bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20'}">${isRead ? 'Tekrar oku (+1 güçlendir)' : 'Türkçe özeti oku ve haritayı büyüt'}</button>
+            <button onclick="readArticle('${esc(art.id)}')" class="w-full py-2 px-3 rounded-lg text-xs font-semibold transition ${isRead ? 'bg-white/5 hover:bg-white/10 text-violet-200 border border-white/10' : 'btn-grad text-white'} chip justify-center">${ic(isRead ? 'refresh' : 'sprout')} ${isRead ? 'Tekrar oku (+1 güçlendir)' : 'Türkçe özeti oku ve haritayı büyüt'}</button>
           </div></article>`;
       }).join('') + (more > 0
-        ? `<button onclick="showMore()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700">Daha fazla göster (${more.toLocaleString('tr-TR')} haber daha)</button>`
+        ? `<button onclick="showMore()" class="w-full py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-[var(--dim)] border border-white/10">Daha fazla göster (${more.toLocaleString('tr-TR')} haber daha)</button>`
         : olderBtn);
       if (busy) container.querySelectorAll('.older-btn').forEach(b => b.disabled = true);
       autoTranslateVisible();
@@ -938,7 +1124,7 @@
       resetFull(art);
       updateModalNav();
       showModal('reader-modal');
-      const scroller = document.querySelector('#reader-modal .overflow-y-auto'); if (scroller) scroller.scrollTop = 0;
+      const scroller = document.querySelector('#reader-modal .overflow-y-auto'); if (scroller) { scroller.scrollTop = 0; onReaderScroll(scroller); }
       if (art.arch && !CAP.inClaude && (!art.tr || (!art.sum && art.enSum))) {
         Promise.all([art.tr || translateTextFree(art.en), art.sum || (art.enSum ? translateTextFree(art.enSum) : '')]).then(([t, s]) => {
           if (t && t !== art.en && !art.tr) { art.tr = t; cachePut(art.en, t); }
@@ -1045,13 +1231,13 @@
       const pending = art.arch && !art.sum && art.enSum;
       document.getElementById('modal-title').textContent = tTitle(art);
       document.getElementById('modal-body').innerHTML = `
-        <div class="p-4 rounded-xl bg-slate-950/80 border border-amber-500/30">
-          <div class="text-xs font-bold text-amber-400 mb-1">💡 Tek cümlede</div>
-          <p class="text-sm sm:text-base text-slate-100 font-medium">${esc(tK(art))}</p>
+        <div class="p-5 rounded-2xl bg-gradient-to-br from-amber-400/10 to-pink-500/5 border border-amber-400/25">
+          <div class="text-xs font-bold text-amber-300 mb-1.5 chip">${ic('bulb')} Tek cümlede</div>
+          <p class="font-serif text-[22px] sm:text-[26px] leading-snug text-white">${esc(tK(art))}</p>
         </div>
-        <div><div class="text-xs font-bold text-indigo-400 mb-1">📝 Türkçe özet${pending ? ' <span class="font-normal text-slate-500">(çeviri yükleniyor; şimdilik İngilizcesi)</span>' : ''}</div><p class="text-sm text-slate-200 leading-relaxed">${esc(art.sum || art.enSum || '')}</p></div>
+        <div><div class="text-xs font-bold text-violet-300 mb-1.5 chip">${ic('note')} Türkçe özet${pending ? ' <span class="font-normal text-slate-500">(çeviri yükleniyor; şimdilik İngilizcesi)</span>' : ''}</div><p class="text-[15px] text-[var(--dim)] leading-[1.75]">${esc(art.sum || art.enSum || '')}</p></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          ${[...art.hubs, ...art.kids].slice(0, 4).map(c => { const d = NEURO_ONTOLOGY.hubs[c] || NEURO_ONTOLOGY.children[c]; return `<div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800"><div class="text-xs font-bold text-emerald-400 mb-0.5">🔑 ${esc(c)}</div><p class="text-xs text-slate-400">${esc(d ? d.desc : '')}</p></div>`; }).join('')}
+          ${[...art.hubs, ...art.kids].slice(0, 4).map(c => { const d = NEURO_ONTOLOGY.hubs[c] || NEURO_ONTOLOGY.children[c]; const col = d ? d.color : '#34d399', icn = NEURO_ONTOLOGY.hubs[c] ? NEURO_ONTOLOGY.hubs[c].icon : 'key'; return `<div class="p-3.5 rounded-2xl bg-white/5 border border-white/10" style="box-shadow: inset 3px 0 0 ${col}"><div class="text-xs font-bold mb-1 chip" style="color:${col}">${ic(icn)} ${esc(c)}</div><p class="text-xs text-slate-400">${esc(d ? d.desc : '')}</p></div>`; }).join('')}
         </div>
         <div class="p-3 rounded-lg bg-slate-950/50 border border-slate-800 text-xs text-slate-400">
           <div class="font-semibold text-slate-300 mb-0.5">Orijinal başlık</div>
@@ -1070,7 +1256,8 @@
     function hideModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
     const isOpen = id => !document.getElementById(id).classList.contains('hidden');
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { ['reader-modal','visual-modal','add-node-modal','flashcards-modal','settings-modal'].forEach(hideModal); navList = null; return; }
+      if (e.key === 'Escape') { ['reader-modal','visual-modal','add-node-modal','flashcards-modal','settings-modal','cmdk'].forEach(hideModal); navList = null; return; }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); isOpen('cmdk') ? closeCmdk() : openCmdk(); return; }
       const tag = (e.target && e.target.tagName) || '';
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (isOpen('reader-modal')) {
@@ -1090,7 +1277,7 @@
       if (i >= 0) savedIds.splice(i, 1); else savedIds.unshift(id);
       saveState(); renderArticles();
       if (activeArticleId === id) updateModalNav();
-      toast(i >= 0 ? 'Kayıttan çıkarıldı' : '⭐ Kaydedildi; “Kaydettiklerim” görünümünde bulabilirsin');
+      toast(i >= 0 ? 'Kayıttan çıkarıldı' : 'Kaydedildi; “Kaydettiklerim” görünümünde bulabilirsin');
     }
     function onViewChange() { currentView = document.getElementById('view-filter').value; shownCount = PAGE; renderArticles(); }
     function navSource() { return navList && navList.some(a => a.id === activeArticleId) ? navList : articles; }
@@ -1099,7 +1286,7 @@
       document.getElementById('modal-prev').disabled = i <= 0;
       document.getElementById('modal-next').disabled = i < 0 || i >= list.length - 1;
       const saved = savedIds.includes(activeArticleId), star = document.getElementById('modal-star');
-      star.textContent = saved ? '⭐' : '☆'; star.setAttribute('aria-pressed', saved); star.title = saved ? 'Kayıttan çıkar' : 'Kaydet';
+      star.innerHTML = ic('star', saved ? 'ic-fill' : ''); star.setAttribute('aria-pressed', saved); star.title = saved ? 'Kayıttan çıkar' : 'Kaydet';
     }
     function stepArticle(dir) {
       const list = navSource(), i = list.findIndex(a => a.id === activeArticleId), next = list[i + dir];
@@ -1133,11 +1320,11 @@
       const el = document.getElementById('update-status'); if (!el) return;
       let mn = '', mx = '';
       for (const a of articles) { if (!a.d) continue; if (!mn || a.d < mn) mn = a.d; if (!mx || a.d > mx) mx = a.d; }
-      let line = `<strong class="text-slate-200">${articles.length.toLocaleString('tr-TR')} haber</strong>${mn ? ` · ${esc(fmtDate(mn))} – ${esc(fmtDate(mx))}` : ''}`;
+      let line = `<strong class="text-white">${articles.length.toLocaleString('tr-TR')} haber</strong>${mn ? ` · ${esc(fmtDate(mn))} – ${esc(fmtDate(mx))}` : ''}`;
       const s = statusDoc;
       if (statusNote) line += ` · <span class="text-amber-300">${esc(statusNote)}</span>`;
-      else if (s && s.state === 'running' && Date.now() - Date.parse(s.startedAt || 0) < 20 * 60e3) line += ` · <span class="text-amber-300">⏳ Claude haberleri çekiyor ve Türkçeye çeviriyor…</span>`;
-      else if (s && s.state === 'error') line += ` · <span class="text-rose-300">⚠️ Son güncelleme başarısız: ${esc(String(s.message || '').slice(0, 140))}</span>`;
+      else if (s && s.state === 'running' && Date.now() - Date.parse(s.startedAt || 0) < 20 * 60e3) line += ` · <span class="text-amber-300 chip">${ic('hourglass')} Claude haberleri çekiyor ve Türkçeye çeviriyor…</span>`;
+      else if (s && s.state === 'error') line += ` · <span class="text-rose-300">${ic('alert')} Son güncelleme başarısız: ${esc(String(s.message || '').slice(0, 140))}</span>`;
       else if (s && s.lastRun) line += ` · Son güncelleme ${esc(fmtDateTime(s.lastRun))}: ${esc(String(s.message || '').slice(0, 140))}`;
       el.innerHTML = line;
     }
@@ -1170,7 +1357,7 @@
       setBusy(true); setNote(mode === 'older' ? 'Eski haberler isteniyor…' : 'Yeni haberler isteniyor…');
       try {
         await CAP.mcp.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: TRIGGER_ID, text: JSON.stringify(req) });
-        setNote('⏳ Claude haberleri çekip Türkçeye çeviriyor. Yeni haberler birkaç dakika içinde kendiliğinden burada belirecek.');
+        setNote('Claude haberleri çekip Türkçeye çeviriyor. Yeni haberler birkaç dakika içinde kendiliğinden burada belirecek.');
         if (CAP.db) { try { await CAP.db.doc('meta/request').set(req); } catch (e) {} }
       } catch (e) {
         setNote(mcpErrorText(e));
@@ -1293,10 +1480,12 @@
     const svg = d3.select('#mindmap-svg');
     let width = document.getElementById('mindmap-svg').clientWidth || 800;
     let height = document.getElementById('mindmap-svg').clientHeight || 600;
-    const gContainer = svg.append('g'), linkGroup = gContainer.append('g'), nodeGroup = gContainer.append('g');
+    const gContainer = svg.append('g'), linkGroup = gContainer.append('g'), pulseGroup = gContainer.append('g'), nodeGroup = gContainer.append('g');
     const zoom = d3.zoom().scaleExtent([.25, 3.5]).on('zoom', e => gContainer.attr('transform', e.transform));
     svg.call(zoom);
     let fitPending = graphData.nodes.length > 0;
+    // Masaüstünde harita tam ekran sahnedir; sol taraftaki yüzen haber paneli kadar alan boş bırakılır.
+    function mapLeft() { const f = document.getElementById('feed-pane'); return window.innerWidth >= 1024 && f ? f.getBoundingClientRect().right : 0; }
     function fitMap(animate = true) {
       const el = document.getElementById('mindmap-svg'), W = el.clientWidth, H = el.clientHeight;
       if (!graphData.nodes.length || !W || !H) return;
@@ -1307,15 +1496,15 @@
         x0 = Math.min(x0, n.x - r); x1 = Math.max(x1, n.x + r); y0 = Math.min(y0, n.y - r); y1 = Math.max(y1, n.y + r + 16);
       });
       if (!isFinite(x0)) return;
-      const top = W < 640 ? 130 : 120, pad = 24;
-      const k = Math.max(.25, Math.min(1.4, (W - 2 * pad) / (x1 - x0), (H - top - pad) / (y1 - y0)));
-      const t = d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, top + (H - top - pad) / 2 - k * (y0 + y1) / 2).scale(k);
+      const top = W < 640 ? 130 : W >= 1024 ? 210 : 120, pad = 24, left = mapLeft();
+      const k = Math.max(.25, Math.min(1.4, (W - left - 2 * pad) / (x1 - x0), (H - top - pad) / (y1 - y0)));
+      const t = d3.zoomIdentity.translate(left + (W - left) / 2 - k * (x0 + x1) / 2, top + (H - top - pad) / 2 - k * (y0 + y1) / 2).scale(k);
       (animate ? svg.transition().duration(650) : svg).call(zoom.transform, t);
     }
     const simulation = d3.forceSimulation()
       .force('link', d3.forceLink().id(d => d.id).distance(d => d.isHubLink ? 155 : 110))
       .force('charge', d3.forceManyBody().strength(d => d.group === 'hub' ? -580 : -300))
-      .force('center', d3.forceCenter(width / 2, height / 2))
+      .force('center', d3.forceCenter(mapLeft() + (width - mapLeft()) / 2, height / 2))
       .force('collide', d3.forceCollide().radius(d => getNodeRadius(d) + 20).iterations(2));
     function getNodeRadius(d) { return Math.min((d.group === 'hub' ? 28 : 19) + (d.count - 1) * 7, 74); }
 
@@ -1354,7 +1543,13 @@
       const links = linkGroup.selectAll('line').data(graphData.links, key);
       links.exit().remove();
       const allLinks = links.enter().append('line').attr('stroke-opacity', .65).attr('stroke-linecap', 'round').merge(links)
-        .attr('stroke-width', d => Math.min(1.8 + (d.weight || 1) * 1.2, 8)).attr('stroke', d => d.isHubLink ? '#8b7cf6' : '#34d399');
+        .attr('stroke-width', d => Math.min(1.8 + (d.weight || 1) * 1.2, 8)).attr('stroke', d => d.isHubLink ? '#8b7cf6' : '#34d399').attr('stroke-opacity', .45);
+      // Sinaps akışı: bağlantılar boyunca hareket eden ışık atımları (bağ güçlendikçe kalınlaşır ve hızlanır)
+      const pulses = pulseGroup.selectAll('line').data(graphData.links, key);
+      pulses.exit().remove();
+      const allPulses = pulses.enter().append('line').attr('class', 'synapse-pulse').attr('stroke-linecap', 'round').style('pointer-events', 'none').merge(pulses)
+        .attr('stroke', d => d.isHubLink ? '#e9e4ff' : '#a7f3d0').attr('stroke-width', d => Math.min(1.5 + (d.weight || 1) * .6, 4)).attr('stroke-opacity', .9)
+        .style('animation-duration', d => `${Math.max(1, 3 - (d.weight || 1) * .25)}s`);
       const nodes = nodeGroup.selectAll('g.node-item').data(graphData.nodes, d => d.id);
       nodes.exit().remove();
       const ne = nodes.enter().append('g').attr('class', 'node-item')
@@ -1363,15 +1558,16 @@
         .on('click', (e, d) => { e.stopPropagation(); openNodeDrawer(d.id); });
       ne.append('circle').attr('class', 'glow-circle').attr('fill', 'none').attr('stroke-opacity', .25).attr('stroke-width', 6);
       ne.append('circle').attr('class', 'node-circle').attr('fill-opacity', .9);
-      ne.append('text').attr('class', 'node-count').attr('text-anchor', 'middle').attr('dy', '.32em').attr('fill', '#2d2645').attr('font-size', '11px').attr('font-weight', 'bold').style('pointer-events', 'none');
-      ne.append('text').attr('class', 'node-label').attr('text-anchor', 'middle').attr('fill', '#3a3357').attr('font-weight', '600').style('pointer-events', 'none').style('text-shadow', '0 0 4px #fff, 0 0 8px #fff, 0 1px 0 #fff');
+      ne.append('text').attr('class', 'node-count').attr('text-anchor', 'middle').attr('dy', '.32em').attr('fill', '#140e36').attr('font-family', 'Space Grotesk, Inter, sans-serif').attr('font-size', '11px').attr('font-weight', 'bold').style('pointer-events', 'none');
+      ne.append('text').attr('class', 'node-label').attr('text-anchor', 'middle').attr('fill', '#efeaff').attr('font-weight', '600').attr('font-family', 'Inter, sans-serif').style('pointer-events', 'none').style('paint-order', 'stroke').attr('stroke', '#07051a').attr('stroke-width', 4).attr('stroke-linejoin', 'round');
       const all = ne.merge(nodes);
       all.select('.glow-circle').attr('stroke', d => d.color).attr('r', d => getNodeRadius(d) + 5);
-      all.select('.node-circle').attr('fill', d => d.color).attr('r', d => getNodeRadius(d)).attr('stroke', d => d.customImage ? '#f472b6' : '#fff').attr('stroke-width', d => d.customImage ? 3.5 : 2);
+      all.select('.node-circle').style('--glow', d => d.color + 'aa').attr('fill', d => d.color).attr('r', d => getNodeRadius(d)).attr('stroke', d => d.customImage ? '#f472b6' : 'rgba(255,255,255,.85)').attr('stroke-width', d => d.customImage ? 3.5 : 1.5);
       all.select('.node-count').text(d => `Sv.${d.count}`);
       all.select('.node-label').attr('dy', d => getNodeRadius(d) + 16).attr('font-size', d => d.group === 'hub' ? '13px' : '11px').text(d => d.id);
       simulation.nodes(graphData.nodes).on('tick', () => {
         allLinks.attr('x1', d => d.source.x).attr('y1', d => d.source.y).attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+        allPulses.attr('x1', d => d.source.x).attr('y1', d => d.source.y).attr('x2', d => d.target.x).attr('y2', d => d.target.y);
         all.attr('transform', d => `translate(${d.x},${d.y})`);
       }).on('end', () => { if (fitPending) { fitPending = false; fitMap(); } });
       clearTimeout(renderGraph._t);
@@ -1388,9 +1584,9 @@
       document.getElementById('drawer-desc').textContent = node.desc || 'Aktif kavram.';
       document.getElementById('drawer-image-box').innerHTML = node.customImage
         ? `<img src="${esc(node.customImage)}" class="w-full" alt="${esc(node.id)} görseli" />`
-        : `<div class="p-4 text-center text-slate-500 text-[11px]">Henüz görsel yok.<br/><button onclick="openVisualStudioForCurrentNode()" class="mt-2 px-3 py-1 bg-fuchsia-600/20 text-fuchsia-300 border border-fuchsia-500/30 rounded-lg">🎨 Görsel üret</button></div>`;
+        : `<div class="p-5 text-center text-[var(--faint)] text-[11px]">${ic('palette', '', 'width:26px;height:26px;color:#f472b6;display:block;margin:0 auto 6px')}Henüz görsel yok.<br/><button onclick="openVisualStudioForCurrentNode()" class="mt-2 px-3 py-1.5 bg-pink-500/15 text-pink-200 border border-pink-400/30 rounded-xl chip">${ic('sparkles')} Görsel üret</button></div>`;
       const rel = articles.filter(a => node.articleIds.includes(a.id) || (readArticleIds.includes(a.id) && (a.hubs.includes(id) || a.kids.includes(id))));
-      document.getElementById('drawer-articles-list').innerHTML = rel.length ? rel.map(a => `<button onclick="readArticle('${esc(a.id)}')" class="w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 transition"><div class="font-semibold text-indigo-300 text-xs">${esc(tTitle(a))}</div></button>`).join('') : `<div class="text-slate-500 italic text-[11px]">İlişkili haber yok.</div>`;
+      document.getElementById('drawer-articles-list').innerHTML = rel.length ? rel.map(a => `<button onclick="readArticle('${esc(a.id)}')" class="w-full text-left p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition flex items-center gap-2.5"><span class="text-violet-300">${ic('news')}</span><span class="flex-1 font-semibold text-violet-100 text-xs">${esc(tTitle(a))}</span><span class="text-[var(--faint)]">${ic('chevronRight')}</span></button>`).join('') : `<div class="text-slate-500 italic text-[11px]">İlişkili haber yok.</div>`;
       const notes = savedNotes.filter(n => n.concepts.includes(id));
       document.getElementById('drawer-notes-list').innerHTML = notes.length ? notes.map(n => `<div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-slate-200"><p>${esc(n.text)}</p><div class="text-[10px] text-amber-400 mt-1">${esc(n.date)}</div></div>`).join('') : `<div class="text-slate-500 italic text-[11px]">Not yok.</div>`;
       document.getElementById('node-drawer').classList.remove('hidden');
@@ -1405,7 +1601,7 @@
       for (const c of n.concepts || []) { if (NEURO_ONTOLOGY.hubs[c]) return c; if (NEURO_ONTOLOGY.children[c]) return NEURO_ONTOLOGY.children[c].parent; }
       return null;
     }
-    const cardEmoji = n => { const h = cardHub(n); return h ? NEURO_ONTOLOGY.hubs[h].icon : '🧠'; };
+    const cardEmoji = n => { const h = cardHub(n); return ic(h ? NEURO_ONTOLOGY.hubs[h].icon : 'brain', '', `color:${cardColor(n)}`); };
     const cardColor = n => { const h = cardHub(n); return h ? NEURO_ONTOLOGY.hubs[h].color : '#8b7cf6'; };
     const cardFront = n => n.front || n.sourceTitle || 'Not';
     function dueLabel(n) {
@@ -1418,14 +1614,14 @@
       const input = document.getElementById('drawer-note-input'), text = input.value.trim();
       if (!text || !activeInspectedNodeId) return;
       savedNotes.unshift(newCard({ text, front: `${activeInspectedNodeId}: bu kavram hakkında ne biliyorsun?`, concepts: [activeInspectedNodeId], sourceTitle: activeInspectedNodeId }));
-      input.value = ''; saveState(); openNodeDrawer(activeInspectedNodeId); toast('🗂️ Kart eklendi');
+      input.value = ''; saveState(); openNodeDrawer(activeInspectedNodeId); toast('Kart eklendi');
     }
     function saveNoteFromArticle() {
       const input = document.getElementById('article-note-input'), frontIn = document.getElementById('article-card-front'), text = input.value.trim();
       if (!text || !activeArticleId) { if (!text) toast('Önce kartın arka yüzünü (cevabı) yaz.'); return; }
       const art = articles.find(a => a.id === activeArticleId);
       savedNotes.unshift(newCard({ text, front: frontIn.value.trim() || (art ? tTitle(art) : ''), concepts: art ? [...art.hubs, ...art.kids] : [], sourceTitle: art ? tTitle(art) : 'Haber notu', artId: art ? art.id : '' }));
-      input.value = ''; frontIn.value = ''; saveState(); toast('🗂️ Kart eklendi; “Bilgi Kartlarım”dan çalışabilirsin');
+      input.value = ''; frontIn.value = ''; saveState(); toast('Kart eklendi; “Kartlar”dan çalışabilirsin');
     }
     function autoCardFromArticle() {
       const art = articles.find(a => a.id === activeArticleId); if (!art) return;
@@ -1433,7 +1629,7 @@
       const k = tK(art), sum = art.sum || art.enSum || '';
       savedNotes.unshift(newCard({ auto: true, artId: art.id, front: `${tTitle(art)}\n\nBu çalışmanın ana bulgusu ne?`,
         text: sum && sum !== k ? `${k}\n\n${sum}` : k, concepts: [...art.hubs, ...art.kids], sourceTitle: tTitle(art) }));
-      saveState(); toast('⚡ Kart hazır: ön yüzde soru, arkada ana bulgu');
+      saveState(); toast('Kart hazır: ön yüzde soru, arkada ana bulgu');
     }
 
     function openFlashcardsModal(tab) {
@@ -1452,7 +1648,7 @@
       [['study', 'fc-tab-study'], ['all', 'fc-tab-all']].forEach(([k, id]) => {
         const b = document.getElementById(id), on = k === fcTab;
         b.setAttribute('aria-selected', on);
-        b.className = `px-3 py-1 rounded-md ${on ? 'bg-slate-950 text-indigo-300 shadow' : 'text-slate-400'}`;
+        b.className = `px-3 py-1 rounded-lg ${on ? 'bg-violet-500/40 text-white shadow' : 'text-[var(--mute)]'}`;
       });
       const due = savedNotes.filter(isDue).length;
       document.getElementById('fc-sub').textContent = savedNotes.length ? `${savedNotes.length} kart · bugün ${due} tekrar` : 'Haberlerden kart çıkardıkça burada birikir';
@@ -1470,7 +1666,7 @@
     function renderStudy() {
       const box = document.getElementById('fc-body');
       if (!savedNotes.length) {
-        box.innerHTML = `<div class="text-center py-12 text-sm text-slate-400 space-y-2"><div class="text-4xl">🗂️</div><p>Henüz kartın yok.</p><p class="text-xs">Bir haberi aç ve <strong class="text-fuchsia-300">⚡ Tek tıkla kart yap</strong>'a bas ya da kendi sorunu ve cevabını yaz.</p></div>`;
+        box.innerHTML = `<div class="text-center py-12 text-sm text-slate-400 space-y-2">${ic('cards', '', 'width:40px;height:40px;color:#fbbf24;display:block;margin:0 auto 6px')}<p>Henüz kartın yok.</p><p class="text-xs">Bir haberi aç ve <strong class="text-pink-300">Tek tıkla kart yap</strong>'a bas ya da kendi sorunu ve cevabını yaz.</p></div>`;
         return;
       }
       const n = savedNotes.find(x => x.id === studyQueue[studyIdx]);
@@ -1478,12 +1674,12 @@
         const upcoming = savedNotes.filter(x => !isDue(x)).sort((a, b) => a.due - b.due)[0];
         const total = studyStats.ok + studyStats.hard + studyStats.again;
         box.innerHTML = `<div class="text-center py-10 space-y-3">
-          <div class="text-5xl">🎉</div>
+          <div class="w-20 h-20 mx-auto rounded-full bg-amber-400/10 border border-amber-400/30 grid place-items-center">${ic('trophy', '', 'width:38px;height:38px;color:#fbbf24')}</div>
           <h4 class="text-lg font-bold text-slate-50">${total ? 'Bugünlük bu kadar!' : 'Şu an tekrar bekleyen kart yok'}</h4>
-          ${total ? `<p class="text-sm text-slate-300">😎 ${studyStats.ok} biliyorum · 🤔 ${studyStats.hard} zor · 😵 ${studyStats.again} tekrar</p>` : ''}
+          ${total ? `<p class="text-sm text-[var(--dim)] flex flex-wrap justify-center gap-2"><span class="chip px-2.5 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/30 text-emerald-300">${ic('checkCircle')} ${studyStats.ok} biliyorum</span><span class="chip px-2.5 py-1 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-300">${ic('thinking')} ${studyStats.hard} zor</span><span class="chip px-2.5 py-1 rounded-full bg-rose-400/10 border border-rose-400/30 text-rose-300">${ic('retry')} ${studyStats.again} tekrar</span></p>` : ''}
           ${upcoming ? `<p class="text-xs text-slate-400">Sıradaki tekrar ${esc(dueLabel(upcoming))}.</p>` : ''}
           <div class="flex flex-wrap justify-center gap-2 pt-2 text-xs font-semibold">
-            <button onclick="startStudy(true); renderFc()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">🔀 Yine de hepsini karışık çalış</button>
+            <button onclick="startStudy(true); renderFc()" class="px-4 py-2 rounded-xl btn-grad text-white chip">${ic('shuffle')} Yine de hepsini karışık çalış</button>
             <button onclick="setFcTab('all')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Tüm kartlara bak</button>
           </div></div>`;
         return;
@@ -1505,16 +1701,16 @@
               </div>
             </div>
             <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-2xl border border-amber-500/40 bg-amber-950 p-5 flex flex-col shadow-lg">
-              <div class="text-2xl mb-2">💡</div>
+              <div class="text-2xl mb-2 text-amber-300">${ic('bulb')}</div>
               <p class="pre-line text-sm sm:text-base text-slate-100 leading-relaxed overflow-y-auto">${esc(n.text)}</p>
               <div class="mt-auto pt-3 flex flex-wrap gap-1 text-[10px]">${conceptChips(n)}</div>
             </div>
           </div>
         </button>
         <div id="grade-row" class="grid grid-cols-3 gap-2 mt-4 ${studyFlipped ? '' : 'invisible'}">
-          <button onclick="gradeCard(0)" class="py-2.5 rounded-xl bg-rose-100 hover:opacity-80 text-rose-600 text-xs font-bold">😵 Bilmiyorum<span class="block font-normal text-[10px]">birazdan tekrar · 1</span></button>
-          <button onclick="gradeCard(1)" class="py-2.5 rounded-xl bg-amber-800 hover:opacity-80 text-amber-200 text-xs font-bold">🤔 Zor<span class="block font-normal text-[10px]">yarın · 2</span></button>
-          <button onclick="gradeCard(2)" class="py-2.5 rounded-xl bg-emerald-800 hover:opacity-80 text-emerald-200 text-xs font-bold">😎 Biliyorum<span class="block font-normal text-[10px]">${INTERVALS[n.box || 1]} gün sonra · 3</span></button>
+          <button onclick="gradeCard(0)" class="py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-300 text-xs font-bold">${ic('retry', '', 'width:22px;height:22px;display:block;margin:0 auto 4px')}Bilmiyorum<span class="block font-normal text-[10px]">birazdan tekrar · 1</span></button>
+          <button onclick="gradeCard(1)" class="py-3 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-bold">${ic('thinking', '', 'width:22px;height:22px;display:block;margin:0 auto 4px')}Zor<span class="block font-normal text-[10px]">yarın · 2</span></button>
+          <button onclick="gradeCard(2)" class="py-3 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 text-xs font-bold">${ic('checkCircle', '', 'width:22px;height:22px;display:block;margin:0 auto 4px')}Biliyorum<span class="block font-normal text-[10px]">${INTERVALS[n.box || 1]} gün sonra · 3</span></button>
         </div>`;
     }
     function flipStudy() {
@@ -1552,7 +1748,7 @@
               <span title="Kutu ${n.box || 1}/5">${'●'.repeat(n.box || 1)}${'○'.repeat(5 - (n.box || 1))} · ${esc(dueLabel(n))}</span>
               <span class="flex gap-1">
                 <button onclick="editingCard='${esc(n.id)}'; renderFc()" class="px-2 py-1 rounded hover:bg-slate-800 text-indigo-400">Düzenle</button>
-                <button onclick="deleteCard(this, '${esc(n.id)}')" class="px-2 py-1 rounded hover:bg-rose-100 text-rose-600">Sil</button>
+                <button onclick="deleteCard(this, '${esc(n.id)}')" class="px-2 py-1 rounded-lg hover:bg-rose-500/15 text-rose-300">Sil</button>
               </span>
             </div>
           </div>`;
@@ -1665,7 +1861,7 @@
       const img = new Image();
       img.onload = () => {
         const c = document.createElement('canvas'); c.width = el.clientWidth || 1200; c.height = el.clientHeight || 800;
-        const ctx = c.getContext('2d'); ctx.fillStyle = '#fbf9ff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#0b0824'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0);
         c.toBlob(b => b && offerDownload('norozihin-harita.png', b), 'image/png');
       };
       img.src = svgDataUrl(new XMLSerializer().serializeToString(clone));
@@ -1684,7 +1880,7 @@
       const el = document.getElementById('mindmap-svg');
       if (!el.clientWidth) return;
       width = el.clientWidth; height = el.clientHeight;
-      simulation.force('center', d3.forceCenter(width / 2, height / 2)); simulation.alpha(.3).restart();
+      simulation.force('center', d3.forceCenter(mapLeft() + (width - mapLeft()) / 2, height / 2)); simulation.alpha(.3).restart();
     }
     window.addEventListener('resize', onResize);
 
@@ -1694,7 +1890,7 @@
       [['feed', 'tab-feed'], ['map', 'tab-map']].forEach(([k, id]) => {
         const b = document.getElementById(id), on = k === p;
         b.setAttribute('aria-selected', on);
-        b.className = `flex-1 py-1.5 rounded-lg ${on ? 'bg-slate-950 text-indigo-300 shadow' : 'text-slate-400'}`;
+        b.className = `flex-1 py-2 rounded-xl chip justify-center ${on ? 'bg-violet-500/40 text-white shadow' : 'text-[var(--mute)]'}`;
       });
       if (p === 'map') requestAnimationFrame(() => { onResize(); setTimeout(() => fitMap(false), 60); });
     }
@@ -1702,7 +1898,7 @@
     /* ---------- Ayarlar, yedekleme ve geri yükleme ---------- */
     function renderSettingsSummary() {
       document.getElementById('settings-summary').innerHTML =
-        `🗂️ <strong>${savedNotes.length}</strong> kart · 🧠 <strong>${graphData.nodes.length}</strong> balon · 📰 <strong>${readArticleIds.length}</strong> okunan haber · ⭐ <strong>${savedIds.length}</strong> kayıtlı haber`;
+        `<div class="grid grid-cols-2 gap-2">${[['cards', '#fbbf24', savedNotes.length, 'kart'], ['brain', '#8b7cf6', graphData.nodes.length, 'balon'], ['news', '#60a5fa', readArticleIds.length, 'okunan haber'], ['star', '#f472b6', savedIds.length, 'kayıtlı haber']].map(([i, c, v, t]) => `<div class="p-2.5 rounded-xl bg-white/5 border border-white/10"><div class="chip text-[11px]" style="color:${c}">${ic(i)} ${t}</div><div class="text-xl font-bold text-white brand-font">${v}</div></div>`).join('')}</div>`;
     }
     function openSettings() { renderSettingsSummary(); showModal('settings-modal'); }
     function graphSnapshot() {
@@ -1765,6 +1961,75 @@
         saveState(); fitPending = true; renderGraph(); visCache.clear(); rebuildArticles(); renderSettingsSummary();
         toast(`Yedek yüklendi: ${addedCards} yeni kart, ${addedNodes} yeni balon eklendi.`, 3500);
       }).catch(() => toast('Dosya okunamadı.'));
+    }
+
+    /* ---------- Yeni tasarımın etkileşimleri (içerik ve kurallar aynı; yalnızca erişim yolları) ---------- */
+
+    // Okuyucuda okuma ilerleme çubuğu
+    function onReaderScroll(el) {
+      const bar = document.getElementById('read-progress'); if (!bar || !el) return;
+      const max = el.scrollHeight - el.clientHeight;
+      bar.style.transform = `scaleX(${max > 0 ? Math.min(1, el.scrollTop / max) : 0})`;
+    }
+
+    // Haber kartlarında imleci takip eden ışık
+    document.getElementById('articles-container').addEventListener('pointermove', e => {
+      const card = e.target.closest && e.target.closest('article[data-card]'); if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`); card.style.setProperty('--my', `${e.clientY - r.top}px`);
+    });
+
+    // Komut paleti (⌘K / Ctrl+K): haberler, kavramlar ve sık kullanılan komutlar tek yerden
+    let cmdkItems = [], cmdkSel = 0;
+    const CMDK_ACTIONS = [
+      { icon: 'refresh', label: 'Yeni haberleri getir', run: () => requestUpdate('new') },
+      { icon: 'cards', label: 'Bilgi kartlarımı aç', run: () => openFlashcardsModal() },
+      { icon: 'palette', label: 'Görsel stüdyoyu aç', run: () => openVisualStudio() },
+      { icon: 'plus', label: 'Kendi kavram balonunu ekle', run: () => openAddNodeModal() },
+      { icon: 'crosshair', label: 'Haritayı ortala', run: () => { setPane('map'); fitMap(); } },
+      { icon: 'star', label: 'Kaydettiğim haberler', run: () => { const v = document.getElementById('view-filter'); v.value = 'SAVED'; onViewChange(); setPane('feed'); } },
+      { icon: 'eyeOff', label: 'Okunmamış haberler', run: () => { const v = document.getElementById('view-filter'); v.value = 'UNREAD'; onViewChange(); setPane('feed'); } },
+      { icon: 'settings', label: 'Ayarlar ve yedek', run: () => openSettings() },
+    ];
+    function openCmdk() {
+      showModal('cmdk');
+      const inp = document.getElementById('cmdk-input'); inp.value = ''; renderCmdk();
+      setTimeout(() => inp.focus(), 30);
+    }
+    function closeCmdk() { hideModal('cmdk'); }
+    function renderCmdk() {
+      const q = document.getElementById('cmdk-input').value.toLocaleLowerCase('tr').trim();
+      const concepts = [...Object.entries(NEURO_ONTOLOGY.hubs).map(([k, d]) => ({ k, d, hub: true })), ...Object.entries(NEURO_ONTOLOGY.children).map(([k, d]) => ({ k, d, hub: false }))]
+        .filter(c => !q || c.k.toLocaleLowerCase('tr').includes(q) || c.d.desc.toLocaleLowerCase('tr').includes(q)).slice(0, q ? 6 : 4)
+        .map(c => ({ group: 'Kavramlar', icon: c.hub ? c.d.icon : 'corner', color: c.d.color, label: c.k, sub: c.d.desc,
+          run: () => { if (graphData.nodes.some(n => n.id === c.k)) { setPane('map'); openNodeDrawer(c.k); } else { filterArticles(c.k); setPane('feed'); toast(`“${c.k}” haberleri listelendi`); } } }));
+      const arts = (q ? articles.filter(a => searchKey(a).includes(q)) : articles).slice(0, q ? 8 : 5)
+        .map(a => ({ group: q ? 'Haberler' : 'Son haberler', icon: 'news', color: (NEURO_ONTOLOGY.hubs[a.hubs[0]] || {}).color || '#8b7cf6', label: tTitle(a), sub: `${fmtDate(a.d)} · ${a.sec}`, run: () => readArticle(a.id) }));
+      const acts = CMDK_ACTIONS.filter(x => !q || x.label.toLocaleLowerCase('tr').includes(q)).map(x => ({ ...x, group: 'Komutlar', color: '#c4b5fd' }));
+      const live = q ? [{ group: 'İnternette', icon: 'globe', color: '#60a5fa', label: `“${q}” için Neuroscience News'te ara`, run: () => { document.getElementById('search-input').value = q; setPane('feed'); searchLiveTopic(); } }] : [];
+      cmdkItems = [...arts, ...concepts, ...acts, ...live]; cmdkSel = 0;
+      const box = document.getElementById('cmdk-list');
+      if (!cmdkItems.length) { box.innerHTML = `<div class="p-6 text-center text-xs text-[var(--faint)]">Sonuç yok.</div>`; return; }
+      let last = '';
+      box.innerHTML = cmdkItems.map((it, i) => {
+        const head = it.group !== last ? `<div class="px-2.5 pt-2 pb-1 text-[10px] uppercase tracking-[.16em] text-[var(--faint)] font-semibold">${esc(it.group)}</div>` : '';
+        last = it.group;
+        return head + `<button role="option" data-i="${i}" aria-selected="${i === 0}" onmouseenter="cmdkMark(${i})" onclick="cmdkRun(${i})" class="w-full text-left flex items-center gap-3 px-2.5 py-2 rounded-xl border border-transparent hover:bg-white/5">
+          <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" style="background:${it.color}22;color:${it.color}">${ic(it.icon)}</span>
+          <span class="min-w-0 flex-1"><span class="block text-[13px] text-white truncate">${esc(it.label)}</span>${it.sub ? `<span class="block text-[11px] text-[var(--faint)] truncate">${esc(it.sub)}</span>` : ''}</span></button>`;
+      }).join('');
+    }
+    function cmdkMark(i) {
+      cmdkSel = i;
+      document.querySelectorAll('#cmdk-list [role=option]').forEach(b => b.setAttribute('aria-selected', +b.dataset.i === i));
+      const el = document.querySelector(`#cmdk-list [data-i="${i}"]`); if (el) el.scrollIntoView({ block: 'nearest' });
+    }
+    function cmdkRun(i) { const it = cmdkItems[i]; if (!it) return; closeCmdk(); it.run(); }
+    function cmdkKey(e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); cmdkMark(Math.min(cmdkItems.length - 1, cmdkSel + 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); cmdkMark(Math.max(0, cmdkSel - 1)); }
+      else if (e.key === 'Enter') { e.preventDefault(); cmdkRun(cmdkSel); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeCmdk(); }
     }
 
     rebuildArticles(); renderGraph(); updateStatsUI(); setPane('feed'); initCapabilities(); loadArchive();
