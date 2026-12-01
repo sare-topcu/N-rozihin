@@ -7,6 +7,7 @@ Neuroscience News'teki haberleri Türkçeye çevirip özetleyen, her habere gör
 | Klasör | İçerik |
 |---|---|
 | `web/` | Web sürümünün yedeği. `index.html` güncel sürüm (v3.2), `ilk-surum.html` ilk hali. Tarayıcıda çift tıklayarak açılır. |
+| `mobil/` | React Native (Expo) sürümü: aynı mantık, SVG ikonlar ve yeni görsel tasarım. Ayrıntılar `mobil/README.md`'de. |
 | `scripts/` | `norozihin_arsiv.py`: son 15 yılın haberlerini indirip `haberler.js` arşivi üreten Python betiği. |
 
 ## Temel yapı
